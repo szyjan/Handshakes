@@ -21,3 +21,6 @@ src/Handshakes.Api/wwwroot/
 
 # Settings for this computer only
 local-env.cmd
+
+# Material prepared for reviewers
+.review/

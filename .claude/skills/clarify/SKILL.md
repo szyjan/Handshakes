@@ -17,10 +17,12 @@ Topic, if one was given: $ARGUMENTS
    - offer two or three concrete options, say which you recommend and why
    - accept "I don't know": use your recommendation and record it as an assumption
 4. Follow up on answers that are vague or contradict earlier ones. Stop when the remaining unknowns are cheap to change later.
-5. Summarise in this shape and ask the user to confirm it:
+5. Once the feature is concrete enough to describe in a few sentences, give that description to the `security-reviewer` and `performance-reviewer` agents, at the same time and separately, without your own opinion. Check their findings yourself. If one needs a choice from the user, ask it the same way as in step 3. Do this once per feature, and again only if the scope changes a lot.
+6. Summarise in this shape and ask the user to confirm it:
    - **Goal**: one sentence
    - **In the first version**
    - **Not in the first version**
    - **Done when**: results the user can check themselves
+   - **Security and performance**: what the two reviews found and how the summary deals with it, or that they found nothing
    - **Assumptions**
-6. After they confirm, update the docs by following the `update-docs` skill.
+7. After they confirm, update the docs by following the `update-docs` skill.
