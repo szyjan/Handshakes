@@ -1,0 +1,73 @@
+# Overview
+
+What we are building and how it fits together today. Reasons are in [decisions.md](decisions.md), progress is in [status.md](status.md).
+
+## What Handshakes is
+
+An app for exploring the theory that any two people on earth are at most about six handshakes apart. It shows people as a graph around one main person, finds the shortest path to anyone else, and keeps the evidence for each link.
+
+## Who it is for
+
+One user, the owner, in the first version. The goal is for several users to run it eventually.
+
+## First version
+
+Included:
+
+- The main person in the centre, other people on orbits 1 to 6, and people seven or more links away on a shared distant orbit. Orbits 1 to 6 fit the six handshakes theory. Anyone can be made the main person.
+- People with no known path to the main person are "uncharted" and stay off the orbits.
+- Search for a person, with the shortest path to them lighting up like a constellation.
+- Adding and editing people and links by hand.
+- Importing people and links from a spreadsheet file (CSV, a plain-text table), with a preview that flags possible duplicates. Importing the same file again does not create copies.
+- Merging two entries that turn out to be the same person.
+- A "handshakes only" switch that hides "met" links and recalculates orbits, paths and uncharted people.
+- Made-up sample data.
+- Notes, quotes, photos and news articles with a preview on each link.
+- Running in the browser from the owner's computer, and also as a container (the app packed with everything it needs to run) through Rancher.
+
+Not included:
+
+- Collecting famous people from public sources. This is planned for version two.
+- Several users, accounts, sharing and putting the app online.
+- Protection against access from other devices. This must be solved before anyone else uses the app.
+
+Done when the owner can:
+
+- import a file, change the main person and see the orbits rearrange
+- search for a name and see the path light up, or be told that no path is known
+- open a link and see its evidence
+- restart the app, including its container, and find everything still there
+
+## Assumptions
+
+Proposed to the owner and not objected to. Cheap to change until they are built.
+
+- Uncharted people are hidden by default. The app shows how many there are, and a switch shows a limited number of them as faint dots outside the orbits. Search still finds all of them. An uncharted person joins an orbit as soon as a path is added.
+- The app running directly on the computer is the everyday version. It never runs at the same time as the container on the same data.
+- The app needs a backup and restore feature that covers both the database and photos.
+- Build order: the direct app first, the container last.
+- The design target is about 10,000 people. Crowded orbits show only some people at once.
+- Each person and link records where it came from and who added it, so more users and sources can be added later.
+- "Rancher" means Rancher Desktop on the owner's Windows computer.
+
+## Parts
+
+| Part | Job | Built with |
+| :- | :- | :- |
+| Frontend | What people see and click | TODO |
+| Backend | Rules, data and the interface the frontend talks to | TODO |
+
+## How the parts work together
+
+TODO: add a short description or a diagram once the design is agreed.
+
+## Words we use
+
+- **Main person**: the person in the centre of the graph.
+- **Link**: a connection between two people. There is at most one per pair, and it has no direction. Its kind is "handshake" or "met", and "met" can be upgraded to "handshake".
+- **Orbit**: a ring of people who are the same number of links from the main person.
+- **Distant orbit**: the shared outer ring for people seven or more links from the main person.
+- **Uncharted**: people with no known path to the main person. This can change when the main person changes.
+- **Path**: the shortest known chain of links between two people. The app says "shortest known path", because a missing link can hide a shorter one.
+- **Evidence**: a note, quote, photo or article attached to a link.
+- **Documented / unconfirmed**: whether a link has evidence. This is separate from its kind.
