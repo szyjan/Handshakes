@@ -21,6 +21,7 @@ Included:
 - Importing people and links from a spreadsheet file (CSV, a plain-text table), with a preview that flags possible duplicates. Importing the same file again does not create copies.
 - Merging two entries that turn out to be the same person.
 - A "handshakes only" switch that hides "met" links and recalculates orbits, paths and uncharted people.
+- Backups of everything, made by hand or by the app itself before a restore or an upgrade, that can be put back.
 - Made-up sample data.
 - Notes, quotes, photos and news articles with a preview on each link, each with an optional date of the event.
 - Running in the browser from the owner's computer, and also as a container (the app packed with everything it needs to run) through Rancher.
@@ -37,6 +38,16 @@ Done when the owner can:
 - search for a name and see the path light up, or be told that no path is known
 - open a link and see its evidence
 - restart the app, including its container, and find everything still there
+
+## Your own data
+
+`start.cmd` normally opens the sample people. For your own contacts, add this line to `local-env.cmd` in the repository folder, with a folder outside the repository, and start the app again:
+
+```bat
+set "Handshakes__DataFolder=D:\path\to\your\folder"
+```
+
+The app then starts empty. Remove the line to see the sample people again. The two never mix, and each has its own backups.
 
 ## Ideas for later
 

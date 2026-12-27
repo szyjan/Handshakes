@@ -210,11 +210,33 @@ There is no index on `SearchName`, because searching for part of a name has to r
   handshakes.db
   pictures/<picture ID>.jpg
   pictures-unused/
+  backups/handshakes-<date>-<time>-<reason>.zip
+  handshakes-temp/
 ```
 
 While the app runs, SQLite also keeps `handshakes.db-wal` and `handshakes.db-shm` here. They are part of the database, so never copy the `.db` file alone. Use the app's backup instead.
 
 The data folder is set in the configuration, and never sits inside the repository.
+
+## Backups
+
+A backup is a zip file with two entries:
+
+| Entry | Holds |
+| :- | :- |
+| `backup.json` | the format number (now 1), when and why it was made, the newest migration, the number of people and links, and the SHA-256 fingerprint of the database |
+| `handshakes.db` | a copy made by `VACUUM INTO`. It has the newest changes, and no remains of deleted rows |
+
+- **Not encrypted:** a backup holds all contacts, also people who were deleted later. The app never deletes one.
+- **Trusting nothing:** a backup can come from anywhere. The app first checks the fingerprint, and that the tables are exactly the ones it makes itself for that migration, with no extra tables, rules, triggers or views. Then come SQLite's own integrity checks, and the IDs, texts, dates and kinds of every row, including anything hidden behind a zero character. File names inside the zip are never used as paths.
+- **Restoring:** the unpacked copy is upgraded with the normal migrations. Then its rows replace the live ones in one transaction. The live tables keep their own rules, and check every row again.
+- **Search names** are made again if an older version made them in another way. If a rule for names or other text ever becomes stricter, a migration must bring old rows in line, or old backups would be refused.
+- **New tables:** add them to `BackupDatabase.Tables`, and add checks for their rows. A test fails if a table is forgotten.
+- **Old backups:** `backup-format-1.zip` in the tests must always restore. Keep it as it is, and add a file for each new format. It also shows whether a newer EF Core words the same migration in another way, which would make the comparison of the tables too strict.
+- **Size:** at most 300 MB for the database. The app refuses to make a backup that it would not restore.
+- **Temporary files** go to `handshakes-temp/` in the data folder, never to the system's own folder, and are removed right away, or at the next start if Windows still holds one.
+
+If the database itself is damaged, the app does not start and says what to do: stop it, move `handshakes.db`, `handshakes.db-wal` and `handshakes.db-shm` out of the data folder together, start it again, and restore the newest backup that has the number of people you expect. The very newest one can be the empty database that was backed up just before a restore.
 
 ## If we move to PostgreSQL
 

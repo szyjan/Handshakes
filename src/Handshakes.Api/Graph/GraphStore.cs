@@ -49,5 +49,21 @@ public sealed class GraphStore(IServiceScopeFactory scopes) : IDisposable
         }
     }
 
+    /// <summary>Replaces the whole database and then the graph, while no other change runs.</summary>
+    /// <param name="next">The graph that the database will hold afterwards.</param>
+    public async Task ReplaceAsync(PeopleGraph next, Func<Task> replaceDatabase, CancellationToken cancel)
+    {
+        await _turn.WaitAsync(cancel);
+        try
+        {
+            await replaceDatabase();
+            _current = next;
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
     public void Dispose() => _turn.Dispose();
 }

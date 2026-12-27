@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getGraph, type GraphAround, type GraphPerson } from "./api/client";
+import { Backups } from "./Backups";
 import { number } from "./format";
 import { GraphCanvas } from "./graph/GraphCanvas";
 import { DISTANT, ring, UNCHARTED } from "./graph/layout";
@@ -10,7 +11,7 @@ import { EditPerson } from "./people/EditPerson";
 import { PersonSearch } from "./people/PersonSearch";
 
 /** What the side panel shows instead of the graph's details. */
-type Panel = { kind: "add"; linkTo: GraphPerson | undefined } | { kind: "edit"; id: string };
+type Panel = { kind: "add"; linkTo: GraphPerson | undefined } | { kind: "edit"; id: string } | { kind: "backups" };
 
 /** Set in the browser when paths should light up all at once. */
 const PATH_AT_ONCE = "handshakes.pathAtOnce";
@@ -99,10 +100,14 @@ export function App() {
             onClose={() => setPanel(undefined)}
           />
         )}
+        {panel?.kind === "backups" && <Backups onRestored={refresh} onClose={() => setPanel(undefined)} />}
         {!panel && graph && !graph.main && (
           <>
             <p>There is nobody in this graph yet.</p>
-            <button onClick={() => setPanel({ kind: "add", linkTo: undefined })}>Add a person</button>
+            <div className="buttons">
+              <button onClick={() => setPanel({ kind: "add", linkTo: undefined })}>Add a person</button>
+              <button onClick={() => setPanel({ kind: "backups" })}>Backups</button>
+            </div>
           </>
         )}
         {!panel && graph?.main && (
@@ -112,6 +117,7 @@ export function App() {
               <button onClick={() => setPanel({ kind: "add", linkTo: selected ?? graph.main ?? undefined })}>
                 Add a person
               </button>
+              <button onClick={() => setPanel({ kind: "backups" })}>Backups</button>
             </div>
             <section aria-label="Main person">
               <h2>Main person</h2>

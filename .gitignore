@@ -19,6 +19,9 @@ src/Handshakes.Api/wwwroot/
 *.db-shm
 *.db-wal
 
+# Backups hold all contacts
+handshakes-*.zip
+
 # Settings for this computer only
 local-env.cmd
 

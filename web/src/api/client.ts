@@ -10,6 +10,8 @@ export type GraphPerson = components["schemas"]["GraphPerson"];
 export type PersonDetails = components["schemas"]["PersonDetails"];
 export type NewPerson = components["schemas"]["NewPerson"];
 export type PersonChange = components["schemas"]["PersonChange"];
+export type BackupList = components["schemas"]["BackupList"];
+export type BackupSummary = components["schemas"]["BackupSummary"];
 
 const client = createClient<paths>({
   baseUrl: window.location.origin,
@@ -66,11 +68,14 @@ function check({ error, response }: Answer) {
     return;
   }
   if (response.status === 404) {
-    throw new Refused("This person or link is not in the graph any more.");
+    throw new Refused("This is not there any more. Somebody may have deleted it in another window.");
   }
-  const problems = (error as { errors?: Record<string, string[]> } | undefined)?.errors;
-  if (response.status === 400 && problems) {
-    throw new Refused(Object.values(problems).flat().join(" "));
+  if (response.status === 413) {
+    throw new Refused("This file is too large.");
+  }
+  const { errors, detail } = (error ?? {}) as { errors?: Record<string, string[]>; detail?: string };
+  if (response.status === 400 && (errors || detail)) {
+    throw new Refused(errors ? Object.values(errors).flat().join(" ") : detail);
   }
   throw new Error(`The server answered with status ${response.status}.`);
 }
@@ -104,4 +109,32 @@ export async function saveLink(id: string, otherId: string, kind: LinkKind) {
 
 export async function deleteLink(id: string, otherId: string) {
   check(await client.DELETE("/api/people/{id}/links/{otherId}", { params: { path: { id, otherId } } }));
+}
+
+/** All backups, newest first, and how much the app holds now. */
+export async function getBackups(): Promise<BackupList> {
+  const answer = await client.GET("/api/backups");
+  check(answer);
+  return answer.data!;
+}
+
+export async function createBackup() {
+  check(await client.POST("/api/backups"));
+}
+
+/** Adds a backup file from elsewhere to the list. */
+export async function addBackup(file: File): Promise<BackupSummary> {
+  const answer = await client.POST("/api/backups/upload", {
+    // The file is sent as it is, so it does not match the described type.
+    body: file as never,
+    bodySerializer: (body) => body,
+    headers: { "Content-Type": "application/zip" },
+  });
+  check(answer);
+  return answer.data!;
+}
+
+/** Replaces everything in the app with a backup. The app backs up what it has first. */
+export async function restoreBackup(fileName: string) {
+  check(await client.POST("/api/backups/{fileName}/restore", { params: { path: { fileName } } }));
 }

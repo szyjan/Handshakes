@@ -200,7 +200,8 @@ nav,
   margin-top: 1rem;
 }
 
-button {
+button,
+.button {
   padding: 0.5rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
@@ -268,4 +269,46 @@ select {
 
 .danger {
   border-color: #a4475a;
+}
+
+.button {
+  text-decoration: none;
+}
+
+.backups {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backups li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.backups small {
+  display: block;
+}
+
+.backups .buttons {
+  margin-top: 0.5rem;
+}
+
+.question {
+  margin: 1rem 0;
+  padding: 0 1rem 1rem;
+  border: 1px solid #a4475a;
+  border-radius: 0.5rem;
+}
+
+[aria-label="Backups"] .quiet {
+  overflow-wrap: anywhere;
+}
+
+input[type="file"] {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.5rem;
+  color: var(--quiet);
+  font: inherit;
 }

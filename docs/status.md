@@ -13,6 +13,7 @@ Where the project stands right now.
 - Step 3: the graph. People on orbits around a main person that can be changed, the "handshakes only" switch, limits on crowded orbits, and uncharted people
 - Step 4: search by part of a name, and the shortest known path that lights up. The graph looks like a night sky
 - Step 5: adding, editing and deleting people and links
+- Step 6: backup and restore. The app can hold real contacts now, in their own data folder, see [overview.md](overview.md#your-own-data)
 
 ## In progress
 
@@ -20,7 +21,7 @@ Nothing
 
 ## Next
 
-1. Step 6 of the plan: backup and restore
+1. Step 7 of the plan: photos and evidence
 
 ## Open questions
 

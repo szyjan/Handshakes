@@ -2,6 +2,15 @@
 
 Why we chose things, newest first. When a decision changes, add a new entry and mark the old one as replaced.
 
+## D11: Restoring copies rows, not files (2026-12-27)
+
+- Status: accepted
+- Problem: a restore must never leave half of the data, and a backup file can be damaged or made by somebody else.
+- Decision: a backup is a zip file with a full copy of the database. Restoring checks and upgrades that copy in a separate folder, and then copies its rows into the live tables in one transaction.
+- Why: one transaction either happens completely or not at all. The live tables stay the app's own, so nothing but rows can come from a backup.
+- Alternatives: swapping the database file, which Windows refuses while the file is open. SQLite's online backup, which also copies the table definitions, so those would have to be compared with ours.
+- Consequences: every new table must be added to the list of tables to copy, and a test checks this. The zip format is hard to change, because old backups must keep working.
+
 ## D10: Only the app's own page can change data (2026-12-27)
 
 - Status: accepted

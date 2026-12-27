@@ -2,10 +2,12 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Handshakes.Api;
+using Handshakes.Api.Backup;
 using Handshakes.Api.Data;
 using Handshakes.Api.Features;
 using Handshakes.Api.Graph;
 using Handshakes.Api.Sample;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +19,7 @@ builder.Services.AddOptions<HandshakesOptions>()
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHandshakesDb();
 builder.Services.AddSingleton<GraphStore>();
+builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 // During development, a value that cannot be read would otherwise be reported as a fault in the app (500 instead of 400).
@@ -51,7 +54,11 @@ var pageFiles = new StaticFileOptions
     },
 };
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    // A request that is too large or breaks off is not a fault in the app.
+    StatusCodeSelector = error => error is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
+});
 app.UseStatusCodePages();
 app.UseWebsiteGuard();
 app.UseDefaultFiles();
@@ -59,24 +66,38 @@ app.UseStaticFiles(pageFiles);
 app.MapPeople();
 app.MapEditing();
 app.MapGraph();
+app.MapBackups();
 app.Map("/api/{**rest}", () => TypedResults.NotFound()).ExcludeFromDescription();
 app.MapFallbackToFile("index.html", pageFiles);
 
 // The build starts the app once to write the API description. There is no database then.
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
-    await Storage.PrepareAsync(app.Services);
-    if (app.Services.GetRequiredService<IOptions<HandshakesOptions>>().Value.SampleData)
+    try
     {
-        await using var scope = app.Services.CreateAsyncScope();
+        await StartAsync(app.Services);
+    }
+    catch (Exception error) when (
+        error is SqliteException or FormatException or ArgumentException or InvalidOperationException or InvalidCastException)
+    {
+        throw new InvalidOperationException($"The database could not be opened, upgraded or read. {Storage.Recovery}", error);
+    }
+}
+
+app.Run();
+
+static async Task StartAsync(IServiceProvider services)
+{
+    await Storage.PrepareAsync(services);
+    if (services.GetRequiredService<IOptions<HandshakesOptions>>().Value.SampleData)
+    {
+        await using var scope = services.CreateAsyncScope();
         await SampleData.AddAsync(
             scope.ServiceProvider.GetRequiredService<HandshakesDb>(),
             scope.ServiceProvider.GetRequiredService<TimeProvider>());
     }
 
-    await app.Services.GetRequiredService<GraphStore>().LoadAsync();
+    await services.GetRequiredService<GraphStore>().LoadAsync();
 }
-
-app.Run();
 
 public partial class Program;

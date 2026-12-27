@@ -363,10 +363,220 @@
           }
         }
       }
+    },
+    "/api/backups": {
+      "get": {
+        "tags": [
+          "BackupEndpoints"
+        ],
+        "operationId": "ListBackups",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BackupEndpoints"
+        ],
+        "operationId": "CreateBackup",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backups/{fileName}": {
+      "get": {
+        "tags": [
+          "BackupEndpoints"
+        ],
+        "operationId": "DownloadBackup",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/backups/upload": {
+      "post": {
+        "tags": [
+          "BackupEndpoints"
+        ],
+        "operationId": "AddBackup",
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backups/{fileName}/restore": {
+      "post": {
+        "tags": [
+          "BackupEndpoints"
+        ],
+        "operationId": "RestoreBackup",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "BackupList": {
+        "required": [
+          "folder",
+          "people",
+          "links",
+          "backups"
+        ],
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "links": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "backups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupSummary"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "BackupReason": {
+        "enum": [
+          "manual",
+          "beforeRestore",
+          "beforeUpgrade",
+          null
+        ]
+      },
+      "BackupSummary": {
+        "required": [
+          "fileName",
+          "bytes",
+          "added",
+          "createdAt",
+          "reason",
+          "people",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "added": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BackupReason"
+              }
+            ]
+          },
+          "people": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "links": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "FirstLink": {
         "required": [
           "personId",
@@ -739,6 +949,10 @@
         },
         "additionalProperties": false
       },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
+      },
       "UnchartedPeople": {
         "required": [
           "total",
@@ -770,6 +984,9 @@
     },
     {
       "name": "GraphEndpoints"
+    },
+    {
+      "name": "BackupEndpoints"
     }
   ]
 }

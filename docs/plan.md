@@ -43,14 +43,16 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 ### 6. Backup and restore
 
-- One backup file holding the database, photos and the database version. It uses SQLite's own backup function, because copying the live file can miss recent changes.
-- Restore replaces everything after a confirmation, and upgrades older backups. It first backs up the current data, then checks the chosen backup in a separate folder, and only then swaps it in. If anything fails, the current data stays.
+- One backup file holding the database and its version, and photos from step 7. It is made with SQLite's own `VACUUM INTO`, because copying the live file can miss recent changes.
+- Restore replaces everything after a confirmation, and upgrades older backups. It first unpacks and checks the backup in a separate folder, then backs up the current data, and only then copies the rows, in one transaction. If anything fails, the current data stays.
 - The app also backs up by itself before a database upgrade.
+- **Result:** backups are files in the `backups` folder beside the database, and can be downloaded, or added from another computer. With 10,000 people a backup is about 6 MB and takes about a second, and restoring takes about 3 seconds. The rules are under "Backups" in [data-model-physical.md](data-model-physical.md#backups).
 - **Check:** back up, delete people, restore, and everything is back. Undo that restore. A damaged backup file is refused and changes nothing.
 
 ### 7. Photos and evidence
 
 - An optional photo for each person, shown with their details.
+- Photos in backups: raise the format number, so that an older app says the backup is too new. Store photos without compressing them again. Restore in this order, so that a crash only leaves extra files: check the pictures, back up, add missing pictures, copy the rows, move unused pictures away. Set size limits that fit, and decide with the owner how many automatic backups to keep.
 - Notes, quotes, photos and articles on a link, each with an optional event date (a day, a month or a year). Article previews are fetched once when asked for and then stored.
 - **Check:** a person's photo and each kind of evidence can be added, opened and removed. A failed preview still saves the link to the article. Backup and restore bring photos back, and a backup made in step 6 still restores.
 
