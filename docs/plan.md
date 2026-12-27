@@ -69,14 +69,11 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Go through "Done when" in the overview together, on the owner's PC.
 
-## Data rules
+## Data and import files
 
-- **Person:** permanent ID, name, short description, source, added by, dates.
-- **Import identity:** a source name and the ID used in that file, pointing to a person. One person can have several.
-- **Link:** permanent ID, two different people, kind, source, added by, dates. The database allows one link per pair.
-- **Evidence:** permanent ID, link, type (note, quote, photo, article), text, address, preview, photo file name, source, added by, dates.
-- **Merge:** links, evidence and import identities move to the person who is kept. If both were linked to the same person, one link remains, "handshake" wins, and it keeps all the evidence. A link between the two merged people is removed. The preview names any evidence that would go with it.
-- **Import file:** one file for people and one for links. Every person row has an ID, and link rows use those IDs. The owner picks or names the source in the preview, so renaming a file does not create copies. Link rows whose two ends are now the same person are skipped and listed. Importing again adds what is new, and shows differences from what is in the app instead of overwriting them.
+- What is stored, and the rules for links, evidence and merging, are in [data-model-logical.md](data-model-logical.md). The tables are in [data-model-physical.md](data-model-physical.md).
+- An import has one file for people and one for links. Every person row has an ID, and link rows use those IDs.
+- The owner picks or names the source in the preview, so renaming a file does not create copies.
 
 ## Paths
 

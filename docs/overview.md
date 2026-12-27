@@ -60,7 +60,7 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 
 ## How the parts work together
 
-The frontend asks the backend for orbits, paths and details. The backend keeps all links in memory to search them quickly, and SQLite holds the lasting copy. The reasons are in D8 and D9 of [decisions.md](decisions.md), and the build steps are in [plan.md](plan.md).
+The frontend asks the backend for orbits, paths and details. The backend keeps all links in memory to search them quickly, and SQLite holds the lasting copy. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models.
 
 ## Words we use
 
@@ -70,5 +70,6 @@ The frontend asks the backend for orbits, paths and details. The backend keeps a
 - **Distant orbit**: the shared outer ring for people seven or more links from the main person.
 - **Uncharted**: people with no known path to the main person. This can change when the main person changes.
 - **Path**: the shortest known chain of links between two people. The app says "shortest known path", because a missing link can hide a shorter one.
+- **Contributor**: someone who adds data to the app. In the first version, only the owner.
 - **Evidence**: a note, quote, photo or article attached to a link.
 - **Documented / unconfirmed**: whether a link has evidence. This is separate from its kind.

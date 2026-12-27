@@ -1,0 +1,188 @@
+# Physical data model
+
+How the data is stored: one SQLite database file, and a folder of pictures beside it. What the data means, and the rules behind it, are in [data-model-logical.md](data-model-logical.md).
+
+Until step 2 of the [plan](plan.md) is built, this is a design. After that, the EF Core migrations in the code are the exact truth, and this page must match them.
+
+## Diagram
+
+```mermaid
+erDiagram
+    People ||--o{ Links : "PersonAId, PersonBId"
+    Links ||--o{ Evidence : LinkId
+    Pictures |o--o| Evidence : PictureId
+    People ||--o{ ImportIdentities : PersonId
+    Sources ||--o{ ImportIdentities : SourceId
+    Sources ||--o{ People : SourceId
+    Sources ||--o{ Links : SourceId
+    Sources ||--o{ Evidence : SourceId
+    Contributors ||--o{ People : AddedById
+    Contributors ||--o{ Links : AddedById
+    Contributors ||--o{ Evidence : AddedById
+    People |o--o| Contributors : PersonId
+```
+
+## Storage conventions
+
+| Kind of value | Stored as | Why |
+| :- | :- | :- |
+| ID | `TEXT`, a UUID version 7 made by the backend | Unique without asking the database, so data can later come from several places |
+| Date and time | `TEXT`, always UTC, using C# `DateTime` | EF Core cannot sort or compare `DateTimeOffset` values inside SQLite. The backend marks dates as UTC when reading them, so the browser shows the right local time |
+| Kind and type | `TEXT` with a fixed list of allowed words | Readable when the file is opened directly |
+
+All IDs are written by the backend in one text format, including upper or lower case, because the order of a pair is compared as text.
+
+## Tables
+
+`NULL` means the value may be missing. Every other column is required.
+
+### People
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| Id | TEXT | primary key |
+| Name | TEXT | not blank |
+| SearchName | TEXT | the name in lower case without accents, "Łódź" becomes "lodz" |
+| Description | TEXT NULL | |
+| SourceId, AddedById | TEXT | point to Sources and Contributors |
+| CreatedAt, UpdatedAt | TEXT | |
+
+### Links
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| Id | TEXT | primary key |
+| PersonAId, PersonBId | TEXT | point to People, and PersonAId always sorts before PersonBId |
+| Kind | TEXT | `handshake` or `met` |
+| SourceId, AddedById | TEXT | as above |
+| CreatedAt, UpdatedAt | TEXT | |
+
+### Evidence
+
+One table for all four types, with a check that each type has what it needs.
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| Id | TEXT | primary key |
+| LinkId | TEXT | points to Links |
+| Type | TEXT | `note`, `quote`, `photo` or `article` |
+| Text | TEXT NULL | the note, the quote, the caption, or a quote from the article |
+| QuotedPerson | TEXT NULL | who said the quote, as plain text |
+| Url | TEXT NULL | web address |
+| Title, SiteName, Summary | TEXT NULL | article preview |
+| PreviewFetchedAt | TEXT NULL | empty if no preview was fetched |
+| PictureId | TEXT NULL | points to Pictures |
+| SourceId, AddedById | TEXT | as above |
+| CreatedAt, UpdatedAt | TEXT | |
+
+### Pictures
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| Id | TEXT | primary key |
+| FileName | TEXT | made by the app from the ID, never the original file name |
+| ContentType | TEXT | `image/jpeg`, `image/png` or `image/webp` |
+| ByteSize | INTEGER | |
+| Sha256 | TEXT | a fingerprint of the file, used to check backups |
+| CreatedAt | TEXT | |
+
+### Sources
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| Id | TEXT | primary key |
+| Name | TEXT | unique, ignoring case for the letters A to Z |
+| Kind | TEXT | `manual`, `sample` or `import` |
+| CreatedAt | TEXT | |
+
+### ImportIdentities
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| SourceId, ExternalId | TEXT | primary key together |
+| PersonId | TEXT | points to People |
+| ImportedName | TEXT | the name last imported for this ID, used to notice reused IDs |
+
+### Contributors
+
+| Column | Type | Notes |
+| :- | :- | :- |
+| Id | TEXT | primary key |
+| DisplayName | TEXT | |
+| PersonId | TEXT NULL | points to People, and each person is used at most once |
+| CreatedAt | TEXT | |
+
+EF Core also keeps its own table, `__EFMigrationsHistory`, which records the database version.
+
+## Rules the database enforces
+
+```sql
+-- Links: two different people, one link per pair
+CHECK (PersonAId < PersonBId)
+UNIQUE (PersonAId, PersonBId)
+CHECK (Kind IN ('handshake', 'met'))
+
+-- Evidence: each type has what it needs
+CHECK (
+     (Type = 'note'    AND Text IS NOT NULL)
+  OR (Type = 'quote'   AND Text IS NOT NULL)
+  OR (Type = 'photo'   AND PictureId IS NOT NULL)
+  OR (Type = 'article' AND Url IS NOT NULL)
+)
+UNIQUE (PictureId)
+```
+
+| When this is deleted | The database does this |
+| :- | :- |
+| Person | deletes their links and import identities, and clears `Contributors.PersonId` |
+| Link | deletes its evidence |
+| Source, contributor or picture still in use | refuses |
+
+SQLite only enforces links between tables when foreign keys are switched on, so the connection string always sets `Foreign Keys=True`.
+
+## Rules the backend enforces
+
+- **Pair order:** the backend sorts the two IDs before saving a link.
+- **Merging:** done in one transaction, which means all of it is saved or none of it. The order is in [Merging in the database](#merging-in-the-database).
+- **Pictures:** the backend deletes the picture row and file when their evidence goes. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
+- **Search name:** updated whenever the name changes. The letter "ł" needs its own rule, because removing accents does not turn it into "l".
+
+## Merging in the database
+
+1. Delete the link between the two people, if there is one.
+2. For each third person linked to both, choose the link that stays (the handshake if only one is, otherwise the older), move the evidence to it, and delete the other link.
+3. Point the remaining links to the kept person, and put each pair in the right order again.
+4. Move import identities and the contributor connection.
+5. Delete the other person.
+
+## Indexes
+
+An index is a sorted lookup list that makes searching fast.
+
+| Index | Used for |
+| :- | :- |
+| Links (PersonAId, PersonBId), unique | one link per pair, and links of a person |
+| Links (PersonBId) | links of a person, from the other side |
+| Evidence (LinkId) | opening a link, and counting its evidence |
+| Evidence (PictureId), unique | one evidence item per picture |
+| ImportIdentities (PersonId) | merging and deleting |
+| Contributors (PersonId), unique | one contributor per person |
+
+There is no index on `SearchName`, because searching for part of a name has to read every name anyway. That is fast enough for about 10,000 people.
+
+## Files
+
+```text
+<data folder>/
+  handshakes.db
+  pictures/<picture ID>.jpg
+  pictures-unused/
+```
+
+While the app runs, SQLite also keeps `handshakes.db-wal` and `handshakes.db-shm` here. They are part of the database, so never copy the `.db` file alone. Use the app's backup instead.
+
+The data folder is set in the configuration, and never sits inside the repository.
+
+## If we move to PostgreSQL
+
+The tables stay the same. IDs would become `uuid` and dates `timestamptz`. The pair order must be checked again, because PostgreSQL may sort IDs differently from the backend.

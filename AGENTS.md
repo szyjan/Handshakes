@@ -19,6 +19,8 @@ Read these before planning work, and keep them current:
 - `docs/overview.md`: what we are building and how it fits together
 - `docs/decisions.md`: what we decided and why
 - `docs/plan.md`: the build steps for the first version
+- `docs/data-model-logical.md`: what we store and the rules for it
+- `docs/data-model-physical.md`: the tables, indexes and files
 - `docs/status.md`: what is done, in progress, next and still open
 
 ## How to work

@@ -10,7 +10,7 @@ Where the project stands right now.
 
 ## In progress
 
-- Agreeing the build steps in [plan.md](plan.md)
+- Agreeing the build steps in [plan.md](plan.md) and the data model, [logical](data-model-logical.md) and [physical](data-model-physical.md)
 
 ## Next
 
