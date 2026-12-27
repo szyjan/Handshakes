@@ -2,6 +2,33 @@
 
 Why we chose things, newest first. When a decision changes, add a new entry and mark the old one as replaced.
 
+## D9: Paths are calculated, not stored (2026-12-27)
+
+- Status: accepted
+- Problem: should shortest paths be saved in the database or cached?
+- Decision: store only people and links. Calculate orbits and paths in the backend's memory when they are needed. The result for the current main person may stay in memory until the main person, the links or the "handshakes only" switch change.
+- Why: one new link can change thousands of paths, so stored paths would go out of date. In a test with 10,000 made-up people and about 50,000 links, calculating every orbit took about 3 ms. That test ran in Node.js on a cloud machine.
+- Alternatives: a table of all paths, or a longer-lived cache.
+- Consequences: the backend loads all links at startup. Reconsider if the graph grows to millions of people.
+
+## D8: C# backend, React frontend, SQLite (2026-12-27)
+
+- Status: accepted
+- Problem: what to build the first version with.
+- Decision: ASP.NET Core on .NET 10 with EF Core (Microsoft's library for working with databases), a SQLite database file, and photos in a folder beside it. React, TypeScript and Vite for the frontend, with sigma.js drawing the graph. The frontend's types are generated from the backend's API description.
+- Why: the owner knows C# well and can review the rules and data code. SQLite needs no separate service.
+- Alternatives: TypeScript for everything, which means one language but code the owner knows less well. PostgreSQL from the start, which handles many simultaneous changes but needs a running service. Neo4j, a graph database, which is unnecessary at this size.
+- Consequences: two languages and two sets of tools. sigma.js version 4 is new, so a drawing trial comes first, with PixiJS as the fallback. Heavy use by many people could mean moving to PostgreSQL.
+
+## D7: Several users will share one graph (2026-12-27)
+
+- Status: accepted
+- Problem: more people should be able to use the app later, and this affects how data is stored now.
+- Decision: when there are several users, they all work on one shared graph.
+- Why: connecting different people's contacts reveals the longer paths.
+- Alternatives: a separate graph for each user.
+- Consequences: each record must say who added it. Accounts, privacy and rules on who can see or change what are needed before a second user joins.
+
 ## D6: Access protection comes later (2026-12-27)
 
 - Status: accepted

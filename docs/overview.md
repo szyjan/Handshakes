@@ -8,7 +8,7 @@ An app for exploring the theory that any two people on earth are at most about s
 
 ## Who it is for
 
-One user, the owner, in the first version. The goal is for several users to run it eventually.
+One user, the owner, in the first version. The goal is for several users to share one graph eventually.
 
 ## First version
 
@@ -54,12 +54,13 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 
 | Part | Job | Built with |
 | :- | :- | :- |
-| Frontend | What people see and click | TODO |
-| Backend | Rules, data and the interface the frontend talks to | TODO |
+| Frontend | What people see and click | React, TypeScript, Vite, sigma.js |
+| Backend | Rules, path search, data and the interface the frontend talks to | ASP.NET Core on .NET 10, EF Core |
+| Storage | People, links and evidence | SQLite file, with photos in a folder beside it |
 
 ## How the parts work together
 
-TODO: add a short description or a diagram once the design is agreed.
+The frontend asks the backend for orbits, paths and details. The backend keeps all links in memory to search them quickly, and SQLite holds the lasting copy. The reasons are in D8 and D9 of [decisions.md](decisions.md), and the build steps are in [plan.md](plan.md).
 
 ## Words we use
 

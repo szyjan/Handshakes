@@ -8,7 +8,7 @@ A software project with a backend, a frontend and documentation.
 
 - Purpose: explore how many handshakes separate any two people, with evidence for each link. Scope is in `docs/overview.md`.
 - Users: the owner only for now, on their own computer. Do not block growth to more users later.
-- Tech stack: TODO, not decided yet.
+- Tech stack: C# backend (ASP.NET Core on .NET 10, EF Core, SQLite) and a React, TypeScript and Vite frontend with sigma.js 4. Reasons are in D8 of `docs/decisions.md`.
 
 If a task depends on something still marked TODO, ask instead of guessing. Once it is decided, replace the TODO here.
 
@@ -18,6 +18,7 @@ Read these before planning work, and keep them current:
 
 - `docs/overview.md`: what we are building and how it fits together
 - `docs/decisions.md`: what we decided and why
+- `docs/plan.md`: the build steps for the first version
 - `docs/status.md`: what is done, in progress, next and still open
 
 ## How to work
