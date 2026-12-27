@@ -13,6 +13,7 @@ public class PeopleGraph
 {
     private readonly Guid[] _ids;
     private readonly string[] _names;
+    private readonly IReadOnlyDictionary<Guid, Guid> _photos;
 
     // The neighbours of person p are at _firstNeighbour[p] up to, but not including, _firstNeighbour[p + 1].
     private readonly int[] _firstNeighbour;
@@ -21,11 +22,14 @@ public class PeopleGraph
     /// <param name="people">Everyone, in order of ID.</param>
     /// <param name="links">All links, at most one per pair.</param>
     /// <param name="owner">The person who is the contributor, if known.</param>
+    /// <param name="photos">The ID of the photo of each person who has one.</param>
     public PeopleGraph(
         IReadOnlyList<(Guid Id, string Name)> people,
         IReadOnlyList<(Guid One, Guid Other, LinkKind Kind)> links,
-        Guid? owner = null)
+        Guid? owner = null,
+        IReadOnlyDictionary<Guid, Guid>? photos = null)
     {
+        _photos = photos ?? new Dictionary<Guid, Guid>();
         _ids = people.Select(p => p.Id).ToArray();
         _names = people.Select(p => p.Name).ToArray();
 
@@ -71,6 +75,8 @@ public class PeopleGraph
 
     public string NameOf(int person) => _names[person];
 
+    public Guid? PhotoOf(int person) => _photos.TryGetValue(_ids[person], out var photo) ? photo : null;
+
     /// <summary>The linked people, in order of ID.</summary>
     public ReadOnlySpan<Neighbour> NeighboursOf(int person) =>
         _neighbours.AsSpan(_firstNeighbour[person].._firstNeighbour[person + 1]);
@@ -89,10 +95,13 @@ public class PeopleGraph
         var people = await db.People.OrderBy(p => p.Id).Select(p => new { p.Id, p.Name }).ToListAsync(cancel);
         var links = await db.Links.Select(l => new { l.PersonAId, l.PersonBId, l.Kind }).ToListAsync(cancel);
         var owner = await db.Contributors.OrderBy(c => c.Id).Select(c => c.PersonId).FirstOrDefaultAsync(cancel);
+        var photos = await db.Pictures.Where(p => p.PersonId != null).Select(p => new { Person = p.PersonId!.Value, p.Id })
+            .ToDictionaryAsync(p => p.Person, p => p.Id, cancel);
         return new PeopleGraph(
             [.. people.Select(p => (p.Id, p.Name))],
             [.. links.Select(l => (l.PersonAId, l.PersonBId, l.Kind))],
-            owner);
+            owner,
+            photos);
     }
 
     private int PlaceOf(Guid id) => Find(id) ?? throw new ArgumentException($"A link points to the unknown person {id}.");

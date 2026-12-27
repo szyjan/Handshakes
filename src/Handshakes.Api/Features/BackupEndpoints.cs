@@ -23,6 +23,7 @@ public static class BackupEndpoints
         backups.MapGet("/", ListAsync).WithName("ListBackups");
         backups.MapPost("/", CreateAsync).WithName("CreateBackup");
         backups.MapGet("/{fileName}", Download).WithName("DownloadBackup");
+        backups.MapDelete("/{fileName}", Delete).WithName("DeleteBackup");
         backups.MapPost("/upload", AddAsync).WithName("AddBackup")
             .Accepts<Stream>("application/zip").WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
         backups.MapPost("/{fileName}/restore", RestoreAsync).WithName("RestoreBackup");
@@ -58,6 +59,18 @@ public static class BackupEndpoints
         // It holds all contacts, so the browser must not keep its own copy.
         response.Headers.CacheControl = "no-store";
         return TypedResults.PhysicalFile(path, "application/zip", Path.GetFileName(path));
+    }
+
+    private static Results<NoContent, NotFound, ProblemHttpResult> Delete(string fileName, BackupStore store)
+    {
+        try
+        {
+            return store.Delete(fileName) ? TypedResults.NoContent() : TypedResults.NotFound();
+        }
+        catch (BackupRefusedException error)
+        {
+            return Refused(error);
+        }
     }
 
     /// <summary>Adds a backup file from elsewhere. The file is the whole request, because forms are kept in the system's own folder first.</summary>

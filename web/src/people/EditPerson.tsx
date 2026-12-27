@@ -3,29 +3,37 @@ import {
   changePerson,
   deleteLink,
   deletePerson,
+  deletePhoto,
   getPerson,
   Refused,
   saveLink,
-  type GraphPerson,
+  savePhoto,
   type LinkKind,
+  type Named,
   type PersonDetails,
 } from "../api/client";
-import { number } from "../format";
+import { amountOf, number } from "../format";
+import { PERSON_SIDE, shrink } from "../picture";
 import { PersonFields } from "./PersonFields";
+import { Photo } from "./Photo";
 import { PersonSearch } from "./PersonSearch";
 import { useSaving } from "./useSaving";
 
 const LINKS_SHOWN = 50;
 
+const listed = new Intl.ListFormat("en-GB");
+
 interface Props {
   id: string;
   /** Called after every saved change. */
-  onChanged: (person: GraphPerson) => void;
+  onChanged: (person: Named) => void;
   onDeleted: () => void;
+  /** Called with this person and another one, to show the evidence for their link. */
+  onOpenLink: (one: Named, other: Named) => void;
   onClose: () => void;
 }
 
-export function EditPerson({ id, onChanged, onDeleted, onClose }: Props) {
+export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onClose }: Props) {
   const [person, setPerson] = useState<PersonDetails>();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -66,7 +74,14 @@ export function EditPerson({ id, onChanged, onDeleted, onClose }: Props) {
     );
   }
 
-  const links = person.links.length === 1 ? "1 link" : `${number(person.links.length)} links`;
+  const links = amountOf(person.links.length, "link");
+  const evidence = person.links.reduce((sum, link) => sum + link.evidenceCount, 0);
+  const losses = [
+    person.photoId && "their photo",
+    person.links.length > 0 && (person.links.length === 1 ? "their only link" : `their ${links}`),
+    evidence > 0 && `${amountOf(evidence, "piece", "pieces")} of evidence`,
+  ].filter((loss) => typeof loss === "string");
+  const unsaved = name !== (saved?.name ?? person.name) || description !== (saved?.description ?? person.description ?? "");
   return (
     <section aria-label="Edit a person">
       <form
@@ -95,6 +110,27 @@ export function EditPerson({ id, onChanged, onDeleted, onClose }: Props) {
       </form>
       {problem && <p role="alert">{problem}</p>}
 
+      <h2>Photo</h2>
+      <Photo person={person} />
+      <label>
+        {person.photoId ? "Choose another photo" : "Choose a photo (optional)"}
+        <input
+          type="file"
+          accept="image/*"
+          disabled={busy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void change(async () => savePhoto(id, await shrink(file, PERSON_SIDE)));
+          }}
+        />
+      </label>
+      {person.photoId && (
+        <button disabled={busy} onClick={() => void change(() => deletePhoto(id))}>
+          Remove photo
+        </button>
+      )}
+
       <h2>Links</h2>
       <p className="quiet">{links}. Changes to links are saved at once.</p>
       <PersonSearch
@@ -114,14 +150,14 @@ export function EditPerson({ id, onChanged, onDeleted, onClose }: Props) {
         busy={busy}
         onKind={(otherId, kind) => void change(() => saveLink(id, otherId, kind))}
         onRemove={(otherId) => void change(() => deleteLink(id, otherId))}
+        unsaved={unsaved}
+        onOpen={(other) => onOpenLink(person, other)}
       />
 
       {asking ? (
         <div role="group" aria-label="Confirm deleting">
           <p>
-            Delete {person.name}?{" "}
-            {person.links.length > 0 && `This also deletes ${person.links.length === 1 ? "their only link" : `their ${links}`}. `}
-            You cannot undo this.
+            Delete {person.name}? {losses.length > 0 && `This also deletes ${listed.format(losses)}. `}You cannot undo this.
           </p>
           <div className="buttons">
             <button
@@ -158,9 +194,13 @@ interface LinksProps {
   busy: boolean;
   onKind: (otherId: string, kind: LinkKind) => void;
   onRemove: (otherId: string) => void;
+  /** Whether the name or description was changed but not saved. It would be lost by opening something else. */
+  unsaved: boolean;
+  onOpen: (other: Named) => void;
 }
 
-function Links({ person, busy, onKind, onRemove }: LinksProps) {
+function Links({ person, busy, onKind, onRemove, unsaved, onOpen }: LinksProps) {
+  const [asking, setAsking] = useState<string>();
   const [filter, setFilter] = useState("");
   const wanted = plain(filter.trim());
   const found = wanted === "" ? person.links : person.links.filter((link) => plain(link.name).includes(wanted));
@@ -186,9 +226,45 @@ function Links({ person, busy, onKind, onRemove }: LinksProps) {
               <option value="handshake">Handshake</option>
               <option value="met">Met</option>
             </select>
-            <button aria-label={`Remove the link with ${link.name}`} disabled={busy} onClick={() => onRemove(link.personId)}>
+            <button
+              aria-label={`Remove the link with ${link.name}`}
+              disabled={busy}
+              onClick={() => (link.evidenceCount > 0 ? setAsking(link.personId) : onRemove(link.personId))}
+            >
               Remove
             </button>
+            <button
+              className="small"
+              aria-label={`Evidence for the link with ${link.name}`}
+              disabled={busy || unsaved}
+              title={unsaved ? "Save the name and description first" : undefined}
+              onClick={() => onOpen({ id: link.personId, name: link.name })}
+            >
+              Evidence: {number(link.evidenceCount)}
+            </button>
+            {asking === link.personId && (
+              <div role="group" aria-label="Confirm removing the link">
+                <p>
+                  Remove this link? This also deletes {amountOf(link.evidenceCount, "piece", "pieces")} of evidence. You cannot undo
+                  this.
+                </p>
+                <div className="buttons">
+                  <button
+                    className="danger"
+                    disabled={busy}
+                    onClick={() => {
+                      setAsking(undefined);
+                      onRemove(link.personId);
+                    }}
+                  >
+                    Remove the link
+                  </button>
+                  <button autoFocus onClick={() => setAsking(undefined)}>
+                    Keep
+                  </button>
+                </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>

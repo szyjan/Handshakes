@@ -41,6 +41,74 @@ namespace Handshakes.Api.Data.Migrations
                     b.ToTable("Contributors");
                 });
 
+            modelBuilder.Entity("Handshakes.Api.Data.Evidence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AddedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EventDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("QuotedPerson")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SiteName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddedById");
+
+                    b.HasIndex("LinkId");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("Evidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Evidence_EventDate", "EventDate IS NULL OR (length(CAST(EventDate AS BLOB)) IN (4, 7, 10) AND (EventDate GLOB '[0-9][0-9][0-9][0-9]' OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'))");
+
+                            t.HasCheckConstraint("CK_Evidence_Type", "Type = 'photo' OR (Type IN ('note', 'quote') AND Text IS NOT NULL) OR (Type = 'article' AND Url IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Handshakes.Api.Data.Link", b =>
                 {
                     b.Property<Guid>("Id")
@@ -129,6 +197,39 @@ namespace Handshakes.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Handshakes.Api.Data.Picture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("EvidenceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvidenceId")
+                        .IsUnique();
+
+                    b.HasIndex("PersonId")
+                        .IsUnique();
+
+                    b.ToTable("Pictures", t =>
+                        {
+                            t.HasCheckConstraint("CK_Pictures_Owner", "(PersonId IS NULL) <> (EvidenceId IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Handshakes.Api.Data.Source", b =>
                 {
                     b.Property<Guid>("Id")
@@ -164,6 +265,27 @@ namespace Handshakes.Api.Data.Migrations
                         .WithOne()
                         .HasForeignKey("Handshakes.Api.Data.Contributor", "PersonId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Handshakes.Api.Data.Evidence", b =>
+                {
+                    b.HasOne("Handshakes.Api.Data.Contributor", null)
+                        .WithMany()
+                        .HasForeignKey("AddedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Handshakes.Api.Data.Link", null)
+                        .WithMany()
+                        .HasForeignKey("LinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Handshakes.Api.Data.Source", null)
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Handshakes.Api.Data.Link", b =>
@@ -206,6 +328,19 @@ namespace Handshakes.Api.Data.Migrations
                         .HasForeignKey("SourceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Handshakes.Api.Data.Picture", b =>
+                {
+                    b.HasOne("Handshakes.Api.Data.Evidence", null)
+                        .WithOne()
+                        .HasForeignKey("Handshakes.Api.Data.Picture", "EvidenceId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Handshakes.Api.Data.Person", null)
+                        .WithOne()
+                        .HasForeignKey("Handshakes.Api.Data.Picture", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 #pragma warning restore 612, 618
         }

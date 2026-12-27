@@ -79,7 +79,7 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 | :- | :- | :- |
 | Frontend | What people see and click | React, TypeScript, Vite, sigma.js |
 | Backend | Rules, path search, data and the interface the frontend talks to | ASP.NET Core on .NET 10, EF Core |
-| Storage | People, links and evidence | SQLite file, with photos in a folder beside it |
+| Storage | People, links and evidence | One SQLite file, which also holds the photos |
 
 ## How the parts work together
 

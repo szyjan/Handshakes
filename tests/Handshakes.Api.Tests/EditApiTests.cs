@@ -58,7 +58,7 @@ public sealed class EditApiTests : IAsyncDisposable
         var ada = await AddAsync("Ada");
         var ben = await AddAsync("  Ben Łódz ", ada, LinkKind.Met);
 
-        Assert.Equal([new GraphPerson(ben, "Ben Łódz")], (await GraphAsync(ada)).Orbits[0].People);
+        Assert.Equal([new GraphPerson(ben, "Ben Łódz", null)], (await GraphAsync(ada)).Orbits[0].People);
         await _app.WithDbAsync(async db =>
         {
             var saved = await db.People.SingleAsync(p => p.Id == ben);
@@ -84,12 +84,12 @@ public sealed class EditApiTests : IAsyncDisposable
         var details = await GetAsync(ada);
         Assert.Equal(
             [
-                new PersonLink(lukasz, "Łukasz", LinkKind.Met),
-                new PersonLink(max, "Max", LinkKind.Handshake),
-                new PersonLink(zoe, "Zoe", LinkKind.Handshake),
+                new PersonLink(lukasz, "Łukasz", LinkKind.Met, 0),
+                new PersonLink(max, "Max", LinkKind.Handshake, 0),
+                new PersonLink(zoe, "Zoe", LinkKind.Handshake, 0),
             ],
             details.Links);
-        Assert.Equal([new PersonLink(ada, "Ada", LinkKind.Handshake)], (await GetAsync(zoe)).Links);
+        Assert.Equal([new PersonLink(ada, "Ada", LinkKind.Handshake, 0)], (await GetAsync(zoe)).Links);
     }
 
     [Fact]
@@ -276,6 +276,6 @@ public sealed class EditApiTests : IAsyncDisposable
     public async Task Other_websites_cannot_show_the_page_inside_theirs(string address)
     {
         var answer = await _client.GetAsync(address, Cancel);
-        Assert.Equal(["frame-ancestors 'none'"], answer.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains("frame-ancestors 'none'", Assert.Single(answer.Headers.GetValues("Content-Security-Policy")));
     }
 }

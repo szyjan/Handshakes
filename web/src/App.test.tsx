@@ -35,21 +35,21 @@ function answer(address: URL): Response {
   }
   const other = id === "ada" ? "ben" : "ada";
   const target = address.searchParams.get("targetPersonId") as keyof typeof everyone | null;
-  const uncharted = address.searchParams.get("showUncharted") === "true" ? [{ id: "cleo", name: "Cleo" }] : [];
+  const uncharted = address.searchParams.get("showUncharted") === "true" ? [{ id: "cleo", name: "Cleo", photoId: null }] : [];
   return Response.json({
-    main: { id, name: everyone[id] },
+    main: { id, name: everyone[id], photoId: null },
     orbits: [1, 2, 3, 4, 5, 6, 7].map((distance) => ({
       distance,
       total: distance === 1 ? 1200 : 0,
-      people: distance === 1 ? [{ id: other, name: everyone[other] }] : [],
+      people: distance === 1 ? [{ id: other, name: everyone[other], photoId: null }] : [],
     })),
     links: [{ from: id, to: other, kind: "handshake" }],
     uncharted: { total: 1, people: uncharted },
     path:
       target && target in everyone
         ? {
-            target: { id: target, name: everyone[target] },
-            people: target === "cleo" ? [] : [id, target].map((one) => ({ id: one, name: everyone[one] })),
+            target: { id: target, name: everyone[target], photoId: null },
+            people: target === "cleo" ? [] : [id, target].map((one) => ({ id: one, name: everyone[one], photoId: null })),
             links: target === "cleo" ? [] : [{ from: id, to: target, kind: "met" }],
             othersExist: true,
           }

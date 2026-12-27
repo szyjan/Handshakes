@@ -30,7 +30,7 @@ Each link joins exactly two different people.
 | Person | Someone in the graph | name, short description, photo (optional) |
 | Link | A connection between two people | the two people, kind: handshake or met |
 | Evidence | One item that documents a link | type: note, quote, photo or article, plus the facts listed below |
-| Picture | A person's photo, a photo used as evidence, or the preview image of an article | the image and its format |
+| Picture | A person's photo, a photo used as evidence, or the preview image of an article | a smaller copy of the image |
 | Source | Where data came from | name, kind: typed in, sample or import |
 | Import identity | The ID a person has in one source | the source, the ID, the person, the name last imported |
 | Contributor | Someone who adds data to the app | display name, and optionally which person in the graph they are |

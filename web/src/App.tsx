@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { getGraph, type GraphAround, type GraphPerson } from "./api/client";
+import { getGraph, type GraphAround, type Named } from "./api/client";
 import { Backups } from "./Backups";
+import { LinkEvidence } from "./evidence/LinkEvidence";
 import { number } from "./format";
 import { GraphCanvas } from "./graph/GraphCanvas";
 import { DISTANT, ring, UNCHARTED } from "./graph/layout";
@@ -8,10 +9,16 @@ import { useMainPersonId } from "./mainPerson";
 import { PathDetails } from "./PathDetails";
 import { AddPerson } from "./people/AddPerson";
 import { EditPerson } from "./people/EditPerson";
+import { Photo } from "./people/Photo";
 import { PersonSearch } from "./people/PersonSearch";
 
 /** What the side panel shows instead of the graph's details. */
-type Panel = { kind: "add"; linkTo: GraphPerson | undefined } | { kind: "edit"; id: string } | { kind: "backups" };
+type Panel =
+  | { kind: "add"; linkTo: Named | undefined }
+  | { kind: "edit"; id: string }
+  | { kind: "backups" }
+  /** With the person whose links were being edited, to go back to them. */
+  | { kind: "evidence"; one: Named; other: Named; editing?: string };
 
 /** Set in the browser when paths should light up all at once. */
 const PATH_AT_ONCE = "handshakes.pathAtOnce";
@@ -25,7 +32,7 @@ export function App() {
   const [panel, setPanel] = useState<Panel>();
   const [graph, setGraph] = useState<GraphAround>();
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<GraphPerson>();
+  const [selected, setSelected] = useState<Named>();
   const [gradually, setGradually] = useState(() => window.localStorage.getItem(PATH_AT_ONCE) === null);
   const targetPersonId = selected?.id;
 
@@ -51,15 +58,15 @@ export function App() {
     return () => abort.abort();
   }, [mainPersonId, targetPersonId, handshakesOnly, showUncharted, attempt, confirm, forget]);
 
-  const makeMain = (person: GraphPerson) => {
+  const makeMain = (person: Named) => {
     choose(person.id);
     setSelected(undefined);
   };
 
   const refresh = () => setAttempt((last) => last + 1);
 
-  // The name in the graph is the newest one.
-  const selectedName = graph?.path && graph.path.target.id === selected?.id ? graph.path.target.name : selected?.name;
+  // The name and photo in the graph are the newest ones.
+  const shown = graph?.path && graph.path.target.id === selected?.id ? graph.path.target : selected && { ...selected, photoId: null };
 
   return (
     <div className="app">
@@ -97,7 +104,16 @@ export function App() {
               setPanel(undefined);
               refresh();
             }}
+            onOpenLink={(one, other) => setPanel({ kind: "evidence", one, other, editing: one.id })}
             onClose={() => setPanel(undefined)}
+          />
+        )}
+        {panel?.kind === "evidence" && (
+          <LinkEvidence
+            key={`${panel.one.id} ${panel.other.id}`}
+            one={panel.one}
+            other={panel.other}
+            onClose={() => setPanel(panel.editing ? { kind: "edit", id: panel.editing } : undefined)}
           />
         )}
         {panel?.kind === "backups" && <Backups onRestored={refresh} onClose={() => setPanel(undefined)} />}
@@ -122,18 +138,26 @@ export function App() {
             <section aria-label="Main person">
               <h2>Main person</h2>
               <p className="person">{graph.main.name}</p>
+              <Photo person={graph.main} />
               <button aria-label={`Edit ${graph.main.name}`} onClick={() => setPanel({ kind: "edit", id: graph.main!.id })}>
                 Edit
               </button>
             </section>
-            {selected && selected.id !== graph.main.id && (
+            {selected && shown && selected.id !== graph.main.id && (
               <section aria-label="Selected person">
                 <h2>Selected person</h2>
-                <p className="person">{selectedName}</p>
-                {graph.path?.target.id === selected.id && <PathDetails main={graph.main} path={graph.path} />}
+                <p className="person">{shown.name}</p>
+                <Photo person={shown} />
+                {graph.path?.target.id === selected.id && (
+                  <PathDetails
+                    main={graph.main}
+                    path={graph.path}
+                    onOpenLink={(one, other) => setPanel({ kind: "evidence", one, other })}
+                  />
+                )}
                 <div className="buttons">
                   <button onClick={() => makeMain(selected)}>Make main person</button>
-                  <button aria-label={`Edit ${selectedName}`} onClick={() => setPanel({ kind: "edit", id: selected.id })}>
+                  <button aria-label={`Edit ${shown.name}`} onClick={() => setPanel({ kind: "edit", id: selected.id })}>
                     Edit
                   </button>
                   <button onClick={() => setSelected(undefined)}>Clear</button>

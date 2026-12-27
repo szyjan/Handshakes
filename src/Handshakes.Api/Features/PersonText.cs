@@ -37,14 +37,22 @@ public record PersonText(string Name, string? Description, Dictionary<string, st
         return new PersonText(name, string.IsNullOrEmpty(description) ? null : description, problems);
     }
 
+    public static bool IsPlainLine(string text) => IsPlain(text, severalLines: false);
+
     /// <summary>
-    /// One line of real characters. No line breaks or other control characters, no halves of an emoji,
+    /// Only real characters. No control characters except, if allowed, the line break \n. No halves of an emoji,
     /// and nothing that forces a direction on the text after it.
     /// </summary>
-    private static bool IsPlainLine(string text)
+    public static bool IsPlain(string text, bool severalLines)
     {
         for (var i = 0; i < text.Length;)
         {
+            if (severalLines && text[i] == '\n')
+            {
+                i++;
+                continue;
+            }
+
             if (!Rune.TryGetRuneAt(text, i, out var rune)
                 || Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.LineSeparator
                     or UnicodeCategory.ParagraphSeparator or UnicodeCategory.OtherNotAssigned

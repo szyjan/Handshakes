@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   addBackup,
   createBackup,
+  deleteBackup,
   getBackups,
   restoreBackup,
   type BackupList,
@@ -26,6 +27,7 @@ interface Props {
 export function Backups({ onRestored, onClose }: Props) {
   const [list, setList] = useState<BackupList>();
   const [chosen, setChosen] = useState<BackupSummary>();
+  const [deleting, setDeleting] = useState<BackupSummary>();
   const [done, setDone] = useState<string>();
   const { busy, problem, save } = useSaving();
 
@@ -39,6 +41,20 @@ export function Backups({ onRestored, onClose }: Props) {
       setDone(message);
       await load();
     });
+
+  const remove = (backup: BackupSummary) => (
+    <button
+      aria-label={`Delete ${backup.fileName}`}
+      disabled={busy}
+      onClick={() => {
+        setDone(undefined);
+        setChosen(undefined);
+        setDeleting(backup);
+      }}
+    >
+      Delete
+    </button>
+  );
 
   return (
     <section aria-label="Backups">
@@ -89,6 +105,30 @@ export function Backups({ onRestored, onClose }: Props) {
         </div>
       )}
 
+      {deleting && (
+        <div role="group" aria-label="Confirm deleting" className="question">
+          <p>Delete the backup {deleting.createdAt ? `of ${moment(deleting.createdAt)}` : deleting.fileName}? You cannot undo this.</p>
+          <div className="buttons">
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  setDeleting(undefined);
+                  await deleteBackup(deleting.fileName);
+                  return "Backup deleted.";
+                })
+              }
+            >
+              Delete
+            </button>
+            <button autoFocus onClick={() => setDeleting(undefined)}>
+              Keep
+            </button>
+          </div>
+        </div>
+      )}
+
       {list && (
         <>
           {list.backups.length === 0 && <p>There are no backups yet.</p>}
@@ -108,6 +148,7 @@ export function Backups({ onRestored, onClose }: Props) {
                         disabled={busy}
                         onClick={() => {
                           setDone(undefined);
+                          setDeleting(undefined);
                           setChosen(backup);
                         }}
                       >
@@ -121,12 +162,14 @@ export function Backups({ onRestored, onClose }: Props) {
                       >
                         Download
                       </a>
+                      {remove(backup)}
                     </div>
                   </>
                 ) : (
                   <>
                     <strong>{backup.fileName}</strong>
                     <small>This file cannot be read.</small>
+                    <div className="buttons">{remove(backup)}</div>
                   </>
                 )}
               </li>
@@ -153,8 +196,8 @@ export function Backups({ onRestored, onClose }: Props) {
           </label>
           <p className="quiet">
             Backups are files in {list.folder}, {megabytes(list.backups.reduce((sum, backup) => sum + backup.bytes, 0))} together.
-            The app never deletes them. They are not encrypted, and hold everybody who was in the app at that time, also people
-            you deleted later. Keep a copy on another drive in case this one breaks.
+            The app makes one before every restore and upgrade, and only you can delete them. They are not encrypted, and hold
+            everybody and every photo that was in the app at that time, also what you deleted later. Keep a copy on another drive in case this one breaks.
           </p>
         </>
       )}

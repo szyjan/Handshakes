@@ -68,9 +68,9 @@ public sealed class GraphApiTests : IAsyncDisposable
 
         var graph = await GetAsync($"mainPersonId={people[2].Id}");
 
-        Assert.Equal(new GraphPerson(people[2].Id, "Person 2"), graph.Main);
+        Assert.Equal(new GraphPerson(people[2].Id, "Person 2", null), graph.Main);
         Assert.Equal([1, 1, 0, 0, 0, 0, 0], graph.Orbits.Select(o => o.Total));
-        Assert.Equal([new GraphPerson(people[1].Id, "Person 1")], graph.Orbits[0].People);
+        Assert.Equal([new GraphPerson(people[1].Id, "Person 1", null)], graph.Orbits[0].People);
         Assert.Equal([new GraphLink(people[2].Id, people[1].Id, LinkKind.Met)], graph.Links);
         Assert.Equal(1, graph.Uncharted.Total);
         Assert.Empty(graph.Uncharted.People);
@@ -84,7 +84,7 @@ public sealed class GraphApiTests : IAsyncDisposable
         var graph = await GetAsync($"mainPersonId={people[0].Id}&handshakesOnly=true&showUncharted=true");
 
         Assert.Equal([people[1].Id], graph.Links.Select(l => l.To));
-        Assert.Equal([new GraphPerson(people[2].Id, "Person 2")], graph.Uncharted.People);
+        Assert.Equal([new GraphPerson(people[2].Id, "Person 2", null)], graph.Uncharted.People);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class GraphApiTests : IAsyncDisposable
 
         int[] expected = [0, crowdedOut, .. Enumerable.Range(131, 10)];
         Assert.Equal(expected.Select(i => people[i].Id), graph.Path!.People.Select(p => p.Id));
-        Assert.Equal(new GraphPerson(people[140].Id, "Person 140"), graph.Path.Target);
+        Assert.Equal(new GraphPerson(people[140].Id, "Person 140", null), graph.Path.Target);
         Assert.Equal([LinkKind.Handshake, .. Enumerable.Repeat(LinkKind.Met, 10)], graph.Path.Links.Select(l => l.Kind));
         Assert.Equal(graph.Path.People.Skip(1).Select(p => p.Id), graph.Path.Links.Select(l => l.To));
         Assert.False(graph.Path.OthersExist);

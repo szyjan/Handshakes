@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { GraphAround, GraphPerson } from "../api/client";
+import type { GraphAround, Named } from "../api/client";
 import { Drawing } from "./drawing";
 
 interface Props {
@@ -7,7 +7,7 @@ interface Props {
   /** Whether a path lights up from the first person to the last, or all at once. */
   gradually: boolean;
   /** Must stay the same function, or the drawing starts again. */
-  onSelect: (person: GraphPerson | undefined) => void;
+  onSelect: (person: Named | undefined) => void;
 }
 
 export function GraphCanvas({ graph, gradually, onSelect }: Props) {

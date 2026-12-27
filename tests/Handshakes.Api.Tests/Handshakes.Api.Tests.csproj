@@ -13,7 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Handshakes.Api/Handshakes.Api.csproj" />
     <Using Include="Xunit" />
-    <None Update="backup-format-1.zip" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="backup-*.zip" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

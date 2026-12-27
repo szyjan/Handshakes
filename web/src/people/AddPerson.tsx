@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { addPerson, type GraphPerson, type LinkKind } from "../api/client";
+import { addPerson, type Named, type LinkKind } from "../api/client";
 import { PersonFields } from "./PersonFields";
 import { useSaving } from "./useSaving";
 
 interface Props {
   /** The person to link the new one to. Nobody, if the graph is still empty. */
-  linkTo: GraphPerson | undefined;
-  onAdded: (person: GraphPerson) => void;
+  linkTo: Named | undefined;
+  onAdded: (person: Named) => void;
   onClose: () => void;
 }
 

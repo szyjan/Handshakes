@@ -7,10 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Handshakes.Api.Features;
 
 /// <summary>A link as seen from one of its two people.</summary>
-public record PersonLink(Guid PersonId, string Name, LinkKind Kind);
+/// <param name="EvidenceCount">How many items document this link.</param>
+public record PersonLink(Guid PersonId, string Name, LinkKind Kind, int EvidenceCount);
 
 /// <summary>One person with all their links, in order of name.</summary>
-public record PersonDetails(Guid Id, string Name, string? Description, IReadOnlyList<PersonLink> Links);
+public record PersonDetails(Guid Id, string Name, string? Description, Guid? PhotoId, IReadOnlyList<PersonLink> Links);
 
 public record FirstLink(Guid PersonId, LinkKind Kind);
 
@@ -48,13 +49,14 @@ public static class EditEndpoints
             return TypedResults.NotFound();
         }
 
-        var ends = db.Links.Where(l => l.PersonAId == personId).Select(l => new { Id = l.PersonBId, l.Kind })
-            .Concat(db.Links.Where(l => l.PersonBId == personId).Select(l => new { Id = l.PersonAId, l.Kind }));
-        var links = await ends.Join(db.People, e => e.Id, p => p.Id, (e, p) => new { p.Id, p.Name, p.SearchName, e.Kind })
+        var ends = db.Links.Where(l => l.PersonAId == personId).Select(l => new { Id = l.PersonBId, l.Kind, LinkId = l.Id })
+            .Concat(db.Links.Where(l => l.PersonBId == personId).Select(l => new { Id = l.PersonAId, l.Kind, LinkId = l.Id }));
+        var links = await ends.Join(db.People, e => e.Id, p => p.Id, (e, p) => new { p.Id, p.Name, p.SearchName, e.Kind, e.LinkId })
             .OrderBy(l => l.SearchName).ThenBy(l => l.Id)
-            .Select(l => new PersonLink(l.Id, l.Name, l.Kind))
+            .Select(l => new PersonLink(l.Id, l.Name, l.Kind, db.Evidence.Count(e => e.LinkId == l.LinkId)))
             .ToListAsync(cancel);
-        return TypedResults.Ok(new PersonDetails(person.Id, person.Name, person.Description, links));
+        return TypedResults.Ok(new PersonDetails(
+            person.Id, person.Name, person.Description, await PhotoOfAsync(db, personId, cancel), links));
     }
 
     private static async Task<Results<Created<GraphPerson>, ValidationProblem>> AddAsync(
@@ -94,7 +96,7 @@ public static class EditEndpoints
                     db.Links.Add(Link.Between(person.Id, link.PersonId, link.Kind, source, owner, now));
                 }
 
-                return TypedResults.Created($"/api/people/{person.Id}", new GraphPerson(person.Id, person.Name));
+                return TypedResults.Created($"/api/people/{person.Id}", new GraphPerson(person.Id, person.Name, null));
             },
             cancel);
     }
@@ -128,12 +130,12 @@ public static class EditEndpoints
                     person.UpdatedAt = time.GetUtcNow().UtcDateTime;
                 }
 
-                return TypedResults.Ok(new GraphPerson(person.Id, person.Name));
+                return TypedResults.Ok(new GraphPerson(person.Id, person.Name, await PhotoOfAsync(db, personId, cancel)));
             },
             cancel);
     }
 
-    /// <summary>The database also deletes the links of this person.</summary>
+    /// <summary>The database also deletes the photo and the links of this person, and the evidence on those links.</summary>
     private static async Task<Results<NoContent, NotFound>> DeleteAsync(
         string id, GraphStore store, CancellationToken cancel)
     {
@@ -222,11 +224,14 @@ public static class EditEndpoints
             cancel);
     }
 
-    private static Task<Link?> FindLinkAsync(HandshakesDb db, Guid one, Guid other, CancellationToken cancel) =>
+    private static Task<Guid?> PhotoOfAsync(HandshakesDb db, Guid personId, CancellationToken cancel) =>
+        db.Pictures.Where(p => p.PersonId == personId).Select(p => (Guid?)p.Id).SingleOrDefaultAsync(cancel);
+
+    public static Task<Link?> FindLinkAsync(HandshakesDb db, Guid one, Guid other, CancellationToken cancel) =>
         db.Links.SingleOrDefaultAsync(
             l => (l.PersonAId == one && l.PersonBId == other) || (l.PersonAId == other && l.PersonBId == one), cancel);
 
-    private static async Task<(Guid Source, Guid Owner)> TypedInByOwnerAsync(HandshakesDb db, CancellationToken cancel) => (
+    public static async Task<(Guid Source, Guid Owner)> TypedInByOwnerAsync(HandshakesDb db, CancellationToken cancel) => (
         await db.Sources.Where(s => s.Kind == SourceKind.Manual).OrderBy(s => s.Id).Select(s => s.Id).FirstAsync(cancel),
         await db.Contributors.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(cancel));
 }

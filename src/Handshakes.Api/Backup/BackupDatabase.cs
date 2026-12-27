@@ -12,13 +12,18 @@ namespace Handshakes.Api.Backup;
 public static class BackupDatabase
 {
     /// <summary>In the order in which rows can be added. Deleting goes the other way.</summary>
-    public static readonly IReadOnlyList<Type> Tables = [typeof(Source), typeof(Contributor), typeof(Person), typeof(Link)];
+    public static readonly IReadOnlyList<Type> Tables = 
+        [typeof(Source), typeof(Contributor), typeof(Person), typeof(Link), typeof(Evidence), typeof(Picture)];
 
     /// <summary>The number SQLite gives when a row breaks a rule of its table.</summary>
     private const int RuleBroken = 19;
 
-    /// <summary>More than any text in the app needs. A backup must not carry hidden data along.</summary>
+    /// <summary>For texts without a limit of their own, and more than those need. A backup must not carry hidden data along.</summary>
     private const int MaxTextBytes = 2000;
+
+    /// <summary>More than the number of tables and indexes, and the length of the definition of any of them.</summary>
+    private const int MaxTables = 1000;
+    private const int MaxDefinition = 20_000;
 
     private const string Hex = "[0-9A-F]";
 
@@ -44,6 +49,11 @@ public static class BackupDatabase
             }
 
             await UpgradeAsync(db, connection, info.Migration, cancel);
+            if (!BackupFile.Fits(new FileInfo(path).Length, await PictureBytesAsync(db, cancel)))
+            {
+                throw new BackupRefusedException("This backup is larger than the app accepts.");
+            }
+
             await CheckTextAsync(db, connection, cancel);
             await CheckRowsAsync(db, info, cancel);
             return await PeopleGraph.ReadAsync(db, cancel);
@@ -83,6 +93,25 @@ public static class BackupDatabase
         {
             throw Refused(error);
         }
+
+        try
+        {
+            // The change went through the -wal file first, which would otherwise stay as large as all pictures together.
+            await RunAsync(connection, "PRAGMA main.wal_checkpoint(TRUNCATE)", default);
+        }
+        catch (SqliteException)
+        {
+            // Everything is restored already. SQLite tidies the file up another time.
+        }
+    }
+
+    /// <summary>How much space all pictures take.</summary>
+    public static async Task<long> PictureBytesAsync(HandshakesDb db, CancellationToken cancel)
+    {
+        // Not there yet in a backup that is made just before the upgrade that adds it.
+        var hasPictures = await db.Database
+            .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = 'Pictures'").SingleAsync(cancel) > 0;
+        return hasPictures ? await db.Pictures.SumAsync(p => (long)p.Content.Length, cancel) : 0;
     }
 
     private static async Task CopyRowsAsync(HandshakesDb live, SqliteConnection connection)
@@ -94,13 +123,41 @@ public static class BackupDatabase
             await RunAsync(connection, $"DELETE FROM main.{NameOf(live, table)}", default);
         }
 
-        foreach (var table in Tables)
+        foreach (var table in Tables.Where(t => t != typeof(Picture)))
         {
             var columns = string.Join(", ", ColumnsOf(live, table));
             await RunAsync(
                 connection,
                 $"INSERT INTO main.{NameOf(live, table)} ({columns}) SELECT {columns} FROM backup.{NameOf(live, table)}",
                 default);
+        }
+
+        await CopyPicturesAsync(live, connection);
+    }
+
+    /// <summary>One by one, because SQLite may keep in memory what one command replaces, and pictures can be 1 GB together.</summary>
+    private static async Task CopyPicturesAsync(HandshakesDb live, SqliteConnection connection)
+    {
+        var table = NameOf(live, typeof(Picture));
+        var columns = string.Join(", ", ColumnsOf(live, typeof(Picture)));
+        List<string> ids = [];
+        await using (var all = connection.CreateCommand())
+        {
+            all.CommandText = $"SELECT Id FROM backup.{table} ORDER BY Id";
+            await using var rows = await all.ExecuteReaderAsync();
+            while (await rows.ReadAsync())
+            {
+                ids.Add(rows.GetString(0));
+            }
+        }
+
+        await using var copy = connection.CreateCommand();
+        copy.CommandText = $"INSERT INTO main.{table} ({columns}) SELECT {columns} FROM backup.{table} WHERE Id = $id";
+        var id = copy.Parameters.Add("$id", SqliteType.Text);
+        foreach (var next in ids)
+        {
+            id.Value = next;
+            await copy.ExecuteNonQueryAsync();
         }
     }
 
@@ -129,7 +186,8 @@ public static class BackupDatabase
         // EF Core adds this table while upgrading, so a backup from before an upgrade may not have it. Its whole
         // definition must match, because every part of it, also the name of its table, comes from the file.
         var optional = expected.Where(t => t.Table == "__EFMigrationsLock").ToList();
-        if (!(await TablesAsync(connection)).Except(optional).SequenceEqual(expected.Except(optional)))
+        // Not Except, because that would also hide a row that is there twice.
+        if (!(await TablesAsync(connection)).Where(t => !optional.Contains(t)).SequenceEqual(expected.Where(t => !optional.Contains(t))))
         {
             throw Refused();
         }
@@ -137,8 +195,11 @@ public static class BackupDatabase
         async Task<List<(string Type, string Name, string Table, string Sql)>> TablesAsync(SqliteConnection from)
         {
             await using var command = from.CreateCommand();
+            // Limited, because a file made on purpose can have millions of these, or an endless one.
             command.CommandText =
-                "SELECT type, name, tbl_name, ifnull(sql, '') FROM sqlite_master ORDER BY type, name";
+                "SELECT type, name, tbl_name, substr(ifnull(sql, ''), 1, $length) FROM sqlite_master ORDER BY type, name LIMIT $count";
+            command.Parameters.AddWithValue("$length", MaxDefinition);
+            command.Parameters.AddWithValue("$count", MaxTables);
             await using var rows = await command.ExecuteReaderAsync(cancel);
             List<(string, string, string, string)> found = [];
             while (await rows.ReadAsync(cancel))
@@ -166,7 +227,7 @@ public static class BackupDatabase
     }
 
     /// <summary>
-    /// Everything is stored as text. C# reads a text only up to a zero character, so anything hidden behind one is found here.
+    /// Everything except pictures is stored as text. C# reads a text only up to a zero character, so anything hidden behind one is found here.
     /// IDs are compared as text, so there is only one right way to write them.
     /// </summary>
     private static async Task CheckTextAsync(HandshakesDb db, SqliteConnection connection, CancellationToken cancel)
@@ -178,7 +239,13 @@ public static class BackupDatabase
             {
                 var name = column.GetColumnName();
                 var rule = $"typeof({name}) = 'text' AND instr(CAST({name} AS BLOB), x'00') = 0 " +
-                           $"AND length(CAST({name} AS BLOB)) <= {MaxTextBytes}";
+                           // One character of C# takes at most three bytes here.
+                           $"AND length(CAST({name} AS BLOB)) <= {column.GetMaxLength() * 3 ?? MaxTextBytes}";
+                if (column.ClrType == typeof(byte[]))
+                {
+                    rule = $"typeof({name}) = 'blob' AND length({name}) <= {PlainJpeg.MaxBytes}";
+                }
+
                 if (column.ClrType == typeof(Guid) || column.ClrType == typeof(Guid?))
                 {
                     rule += $" AND {name} GLOB '{id}'";
@@ -230,6 +297,7 @@ public static class BackupDatabase
             links++;
         }
 
+        await CheckEvidenceAsync(db, cancel);
         var sources = await db.Sources.AsNoTracking().ToListAsync(cancel);
         var contributors = await db.Contributors.AsNoTracking().ToListAsync(cancel);
         if (people != info.People || links != info.Links
@@ -238,6 +306,28 @@ public static class BackupDatabase
                 .Any(name => PersonText.Read(name, null).Problems.Count > 0))
         {
             throw Refused();
+        }
+    }
+
+    /// <summary>One item and one picture at a time, because all of them together can be too much for the memory.</summary>
+    private static async Task CheckEvidenceAsync(HandshakesDb db, CancellationToken cancel)
+    {
+        var withPicture = await db.Pictures.Where(p => p.EvidenceId != null).Select(p => p.EvidenceId!.Value).ToHashSetAsync(cancel);
+        await foreach (var item in db.Evidence.AsNoTracking().AsAsyncEnumerable().WithCancellation(cancel))
+        {
+            if (!EvidenceRules.MayBeRestored(item.Type, EvidenceEndpoints.FactsOf(item))
+                || !EvidenceEndpoints.PictureFits(item.Type, withPicture.Contains(item.Id)))
+            {
+                throw Refused();
+            }
+        }
+
+        await foreach (var picture in db.Pictures.AsNoTracking().AsAsyncEnumerable().WithCancellation(cancel))
+        {
+            if (!PlainJpeg.Is(picture.Content))
+            {
+                throw Refused();
+            }
         }
     }
 

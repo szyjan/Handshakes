@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Handshakes.Api.Features;
 
 namespace Handshakes.Api.Backup;
 
@@ -22,7 +23,10 @@ public class BackupRefusedException(string message, Exception? inner = null) : E
 public static class BackupFile
 {
     public const int Format = 1;
-    public const long MaxDatabaseBytes = 300L * 1024 * 1024;
+
+    /// <summary>Everything in the database except pictures.</summary>
+    private const long MaxTextBytes = 500L * 1024 * 1024;
+    public const long MaxDatabaseBytes = EvidenceEndpoints.MaxAllPictureBytes + MaxTextBytes;
     private const int MaxInfoBytes = 16 * 1024;
     private const string InfoName = "backup.json";
     private const string DatabaseName = "handshakes.db";
@@ -36,16 +40,16 @@ public static class BackupFile
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
+    /// <summary>Whether a database is small enough to back up and to restore. A backup must never be refused when it is needed.</summary>
+    public static bool Fits(long databaseBytes, long pictureBytes) =>
+        pictureBytes <= EvidenceEndpoints.MaxAllPictureBytes && databaseBytes - pictureBytes <= MaxTextBytes;
+
     /// <param name="info">Everything about the backup except the fingerprint, which is added here.</param>
-    public static async Task WriteAsync(string zipPath, string databasePath, BackupInfo info, CancellationToken cancel)
+    /// <param name="pictureBytes">How much of the database is pictures.</param>
+    public static async Task WriteAsync(
+        string zipPath, string databasePath, long pictureBytes, BackupInfo info, CancellationToken cancel)
     {
         await using var database = File.OpenRead(databasePath);
-        if (database.Length > MaxDatabaseBytes)
-        {
-            // Never make a backup that would be refused when it is needed.
-            throw new BackupRefusedException("The database has become too large for a backup. Backups need a higher limit in the app.");
-        }
-
         info = info with { DatabaseSha256 = Convert.ToHexString(await SHA256.HashDataAsync(database, cancel)) };
         database.Position = 0;
         await using var file = File.Create(zipPath);
@@ -56,7 +60,9 @@ public static class BackupFile
                 await JsonSerializer.SerializeAsync(entry, info, Json, cancel);
             }
 
-            await using (var entry = await zip.CreateEntry(DatabaseName, CompressionLevel.Fastest).OpenAsync(cancel))
+            // Pictures do not get smaller, and trying takes most of the time of a large backup.
+            var compression = pictureBytes > database.Length / 2 ? CompressionLevel.NoCompression : CompressionLevel.Fastest;
+            await using (var entry = await zip.CreateEntry(DatabaseName, compression).OpenAsync(cancel))
             {
                 await database.CopyToAsync(entry, cancel);
             }

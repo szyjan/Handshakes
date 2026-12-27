@@ -7,9 +7,18 @@ export type LinkKind = components["schemas"]["LinkKind"];
 export type GraphLink = components["schemas"]["GraphLink"];
 export type PathToTarget = components["schemas"]["PathToTarget"];
 export type GraphPerson = components["schemas"]["GraphPerson"];
+/** A person, as far as most of the page needs to know them. */
+export type Named = Pick<GraphPerson, "id" | "name">;
 export type PersonDetails = components["schemas"]["PersonDetails"];
 export type NewPerson = components["schemas"]["NewPerson"];
 export type PersonChange = components["schemas"]["PersonChange"];
+export type EvidenceType = components["schemas"]["EvidenceType"];
+export type EvidenceFacts = components["schemas"]["EvidenceFacts"];
+export type EvidenceItem = components["schemas"]["EvidenceItem"];
+export type LinkDetails = components["schemas"]["LinkDetails"];
+export type NewEvidence = components["schemas"]["NewEvidence"];
+export type EvidenceChange = components["schemas"]["EvidenceChange"];
+export type ArticlePreview = components["schemas"]["ArticlePreview"];
 export type BackupList = components["schemas"]["BackupList"];
 export type BackupSummary = components["schemas"]["BackupSummary"];
 
@@ -111,6 +120,41 @@ export async function deleteLink(id: string, otherId: string) {
   check(await client.DELETE("/api/people/{id}/links/{otherId}", { params: { path: { id, otherId } } }));
 }
 
+/** @param picture A small JPEG as text (base64). */
+export async function savePhoto(id: string, picture: string) {
+  check(await client.PUT("/api/people/{id}/photo", { params: { path: { id } }, body: { picture } }));
+}
+
+export async function deletePhoto(id: string) {
+  check(await client.DELETE("/api/people/{id}/photo", { params: { path: { id } } }));
+}
+
+/** The link between two people, with its evidence. */
+export async function getLink(id: string, otherId: string): Promise<LinkDetails> {
+  const answer = await client.GET("/api/people/{id}/links/{otherId}", { params: { path: { id, otherId } } });
+  check(answer);
+  return answer.data!;
+}
+
+export async function addEvidence(id: string, otherId: string, evidence: NewEvidence) {
+  check(await client.POST("/api/people/{id}/links/{otherId}/evidence", { params: { path: { id, otherId } }, body: evidence }));
+}
+
+export async function changeEvidence(id: string, change: EvidenceChange) {
+  check(await client.PUT("/api/evidence/{id}", { params: { path: { id } }, body: change }));
+}
+
+export async function deleteEvidence(id: string) {
+  check(await client.DELETE("/api/evidence/{id}", { params: { path: { id } } }));
+}
+
+/** What the page of an article says about itself. The server visits the page now, and saves nothing. */
+export async function getArticlePreview(url: string): Promise<ArticlePreview> {
+  const answer = await client.POST("/api/article-preview", { body: { url } });
+  check(answer);
+  return answer.data!;
+}
+
 /** All backups, newest first, and how much the app holds now. */
 export async function getBackups(): Promise<BackupList> {
   const answer = await client.GET("/api/backups");
@@ -132,6 +176,10 @@ export async function addBackup(file: File): Promise<BackupSummary> {
   });
   check(answer);
   return answer.data!;
+}
+
+export async function deleteBackup(fileName: string) {
+  check(await client.DELETE("/api/backups/{fileName}", { params: { path: { fileName } } }));
 }
 
 /** Replaces everything in the app with a backup. The app backs up what it has first. */

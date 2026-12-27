@@ -17,11 +17,11 @@ Where the project stands right now.
 
 ## In progress
 
-Nothing
+Step 7: photos of people, evidence on links and article previews are built, and wait for the owner to try them
 
 ## Next
 
-1. Step 7 of the plan: photos and evidence
+1. Step 8 of the plan: merging two people
 
 ## Open questions
 

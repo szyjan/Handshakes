@@ -59,10 +59,90 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["GetLink"];
         put: operations["SaveLink"];
         post?: never;
         delete: operations["DeleteLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SavePhoto"];
+        post?: never;
+        delete: operations["DeletePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pictures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPicture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{id}/links/{otherId}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evidence/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ChangeEvidence"];
+        post?: never;
+        delete: operations["DeleteEvidence"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/article-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GetArticlePreview"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -94,7 +174,7 @@ export interface paths {
         get: operations["DownloadBackup"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["DeleteBackup"];
         options?: never;
         head?: never;
         patch?: never;
@@ -136,6 +216,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ArticleAddress: {
+            url: string;
+        };
+        ArticlePreview: {
+            title: null | string;
+            siteName: null | string;
+            summary: null | string;
+            /** Format: byte */
+            picture: null | string;
+        };
         BackupList: {
             folder: string;
             /** Format: int32 */
@@ -159,6 +249,33 @@ export interface components {
             /** Format: int32 */
             links: null | number;
         };
+        EvidenceChange: {
+            facts: components["schemas"]["EvidenceFacts"];
+            keepPicture: boolean;
+            /** Format: byte */
+            picture: null | string;
+        };
+        EvidenceFacts: {
+            text: null | string;
+            quotedPerson: null | string;
+            eventDate: null | string;
+            url: null | string;
+            title: null | string;
+            siteName: null | string;
+            summary: null | string;
+        };
+        EvidenceItem: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["EvidenceType"];
+            facts: components["schemas"]["EvidenceFacts"];
+            /** Format: uuid */
+            pictureId: null | string;
+            /** Format: date-time */
+            addedAt: string;
+        };
+        /** @enum {unknown} */
+        EvidenceType: "note" | "quote" | "photo" | "article";
         FirstLink: {
             /** Format: uuid */
             personId: string;
@@ -182,6 +299,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: uuid */
+            photoId: null | string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -197,12 +316,26 @@ export interface components {
         LinkChange: {
             kind: components["schemas"]["LinkKind"];
         };
+        LinkDetails: {
+            kind: components["schemas"]["LinkKind"];
+            evidence: components["schemas"]["EvidenceItem"][];
+        };
         /** @enum {unknown} */
         LinkKind: "handshake" | "met";
+        NewEvidence: {
+            type: components["schemas"]["EvidenceType"];
+            facts: components["schemas"]["EvidenceFacts"];
+            /** Format: byte */
+            picture: null | string;
+        };
         NewPerson: {
             name: string;
             description: null | string;
             firstLink?: null | components["schemas"]["FirstLink"];
+        };
+        NewPhoto: {
+            /** Format: byte */
+            picture: string;
         };
         Orbit: {
             /** Format: int32 */
@@ -231,6 +364,8 @@ export interface components {
             id: string;
             name: string;
             description: null | string;
+            /** Format: uuid */
+            photoId: null | string;
             links: components["schemas"]["PersonLink"][];
         };
         PersonLink: {
@@ -238,6 +373,8 @@ export interface components {
             personId: string;
             name: string;
             kind: components["schemas"]["LinkKind"];
+            /** Format: int32 */
+            evidenceCount: number;
         };
         PersonSummary: {
             /** Format: uuid */
@@ -468,6 +605,36 @@ export interface operations {
             };
         };
     };
+    GetLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SaveLink: {
         parameters: {
             query?: never;
@@ -537,6 +704,241 @@ export interface operations {
             };
         };
     };
+    SavePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPhoto"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeletePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AddEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEvidence"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChangeEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetArticlePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArticleAddress"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
     ListBackups: {
         parameters: {
             query?: never;
@@ -588,6 +990,33 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not Found */
             404: {
                 headers: {

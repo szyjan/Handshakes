@@ -1,7 +1,14 @@
-import type { GraphPerson, PathToTarget } from "./api/client";
+import type { GraphPerson, Named, PathToTarget } from "./api/client";
+
+interface Props {
+  main: GraphPerson;
+  path: PathToTarget;
+  /** Called with the two people of a link, to show its evidence. */
+  onOpenLink: (one: Named, other: Named) => void;
+}
 
 /** The shortest known path in words. */
-export function PathDetails({ main, path }: { main: GraphPerson; path: PathToTarget }) {
+export function PathDetails({ main, path, onOpenLink }: Props) {
   if (path.links.length === 0) {
     return (
       <p>
@@ -17,7 +24,15 @@ export function PathDetails({ main, path }: { main: GraphPerson; path: PathToTar
           const link = path.links[i - 1];
           return (
             <li key={person.id}>
-              {person.name} {link && <small className={link.kind}>{link.kind === "handshake" ? "handshake" : "met"}</small>}
+              {person.name} {link && (
+                <button
+                  className={`small ${link.kind}`}
+                  aria-label={`Evidence for the link between ${path.people[i - 1]!.name} and ${person.name}`}
+                  onClick={() => onOpenLink(path.people[i - 1]!, person)}
+                >
+                  {link.kind === "handshake" ? "handshake" : "met"}
+                </button>
+              )}
             </li>
           );
         })}

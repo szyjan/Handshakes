@@ -43,8 +43,8 @@ Then:
    - `performance-reviewer`: is it fast enough at the size we design for?
 2. Give each one the goal, the "done when", the changed files and the paths in `.review/`. Do not share your own opinion or another reviewer's findings, so that each view stays independent.
 3. Run what a reviewer asked for to settle a finding, and save the result in `.review/`. If you use a result to reject a **must fix**, let a fresh copy of that reviewer judge it. Check each finding yourself. Fix the real ones, with a test where practical, and run the checks again. If you reject a finding, note why.
-4. If you fixed a **must fix**, ask a fresh copy of the reviewer that found it to review the new version. Ask the others again too if the fix changed code they cover. Two fixes can pull against each other, for example a security check that slows an import.
-5. Repeat until no **must fix** is left. After three rounds, stop and show the user what remains. Only the user can accept a **must fix** that stays, and it is then recorded in `docs/decisions.md`.
+4. Every fix is a code change, so it gets reviewed too, also after the last round and also when it was only a **should fix**. Ask a fresh copy of the reviewer that found the problem. Ask the others again too if the fix changed code they cover. Two fixes can pull against each other, for example a security check that slows an import.
+5. Repeat until no **must fix** is left and no fix is unreviewed. If a review of small fixes finds only small things, you may note those for later instead of fixing them. If a **must fix** is left after three rounds, stop and show the user what remains. Only the user can accept a **must fix** that stays, and it is then recorded in `docs/decisions.md`.
 
 ## 4. Finish
 

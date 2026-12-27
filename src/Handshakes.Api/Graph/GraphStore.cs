@@ -49,6 +49,26 @@ public sealed class GraphStore(IServiceScopeFactory scopes) : IDisposable
         }
     }
 
+    /// <summary>Changes something in the database that the graph does not hold, such as evidence.</summary>
+    public async Task<T> ChangeDetailsAsync<T>(Func<HandshakesDb, Task<T>> change, CancellationToken cancel)
+    {
+        await _turn.WaitAsync(cancel);
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<HandshakesDb>();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancel);
+            var result = await change(db);
+            await db.SaveChangesAsync(cancel);
+            await transaction.CommitAsync(CancellationToken.None);
+            return result;
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
     /// <summary>Replaces the whole database and then the graph, while no other change runs.</summary>
     /// <param name="next">The graph that the database will hold afterwards.</param>
     public async Task ReplaceAsync(PeopleGraph next, Func<Task> replaceDatabase, CancellationToken cancel)

@@ -14,7 +14,7 @@ public record StoredBackup(string FileName, long Bytes, BackupInfo? Info)
     public bool Added => FileName.Contains(BackupStore.AddedMark, StringComparison.Ordinal);
 }
 
-/// <summary>Makes, lists and restores backups. They are files in the "backups" folder, and the app never deletes one.</summary>
+/// <summary>Makes, lists and restores backups. They are files in the "backups" folder, and only the owner deletes one.</summary>
 public class BackupStore(
     IServiceScopeFactory scopes,
     IOptions<HandshakesOptions> options,
@@ -70,6 +70,26 @@ public class BackupStore(
     /// <summary>The full path of a backup, or null if there is no such file. The name is only compared, never used in a path.</summary>
     public string? Find(string fileName) => Files().SingleOrDefault(f => f.Name == fileName)?.FullName;
 
+    /// <summary>Deletes a backup because the owner asked for it.</summary>
+    /// <returns>Whether there was such a file.</returns>
+    public bool Delete(string fileName)
+    {
+        if (Find(fileName) is not { } path)
+        {
+            return false;
+        }
+
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new BackupRefusedException("This backup could not be deleted. Another program may be using the file.", error);
+        }
+    }
+
     /// <summary>Copies the live database, also while it is being used.</summary>
     public Task<StoredBackup> CreateAsync(BackupReason reason, CancellationToken cancel) => InTempAsync(async temp =>
     {
@@ -80,9 +100,16 @@ public class BackupStore(
         await live.Database.ExecuteSqlAsync($"VACUUM INTO {database}", cancel);
 
         BackupInfo info;
+        long pictureBytes;
         await using (var copy = new HandshakesDb(new DbContextOptionsBuilder<HandshakesDb>()
             .UseSqlite(new SqliteConnectionStringBuilder { DataSource = database, Pooling = false }.ToString()).Options))
         {
+            pictureBytes = await BackupDatabase.PictureBytesAsync(copy, cancel);
+            if (!BackupFile.Fits(new FileInfo(database).Length, pictureBytes))
+            {
+                throw new BackupRefusedException("The database has become too large for a backup. Backups need a higher limit in the app.");
+            }
+
             info = new BackupInfo(
                 BackupFile.Format,
                 time.GetUtcNow(),
@@ -94,7 +121,7 @@ public class BackupStore(
         }
 
         var zip = Path.Combine(temp, "backup.zip");
-        await BackupFile.WriteAsync(zip, database, info, cancel);
+        await BackupFile.WriteAsync(zip, database, pictureBytes, info, cancel);
         return Keep(zip, info, "");
     });
 
@@ -182,9 +209,10 @@ public class BackupStore(
     /// <summary>Gives the work its own folder, and always removes it, because it holds a copy of all contacts.</summary>
     private async Task<T> InTempAsync<T>(Func<string, Task<T>> work)
     {
-        var temp = Directory.CreateDirectory(Path.Combine(TempFolder, Guid.CreateVersion7().ToString("N"))).FullName;
+        var temp = Path.Combine(TempFolder, Guid.CreateVersion7().ToString("N"));
         try
         {
+            Directory.CreateDirectory(temp);
             return await work(temp);
         }
         catch (Exception error) when (
@@ -205,7 +233,7 @@ public class BackupStore(
     /// </summary>
     private void Remove(string folder)
     {
-        for (var attempt = 1; ; attempt++)
+        for (var attempt = 1; Directory.Exists(folder); attempt++)
         {
             try
             {

@@ -9,13 +9,16 @@ vi.mock("../graph/GraphCanvas", () => ({
   ),
 }));
 
+vi.mock("../picture", async (original) => ({ ...(await original<object>()), shrink: async () => "small" }));
+
 /** A small stand-in for the server that remembers changes. */
 let people: Map<string, { name: string; description: string | null }>;
-let links: { ends: [string, string]; kind: LinkKind }[];
+let links: { ends: [string, string]; kind: LinkKind; evidenceCount?: number }[];
+let photos: Map<string, string>;
 let failing: number | undefined;
 
 const other = (ends: [string, string], id: string) => (ends[0] === id ? ends[1] : ends[0]);
-const person = (id: string) => ({ id, name: people.get(id)!.name });
+const person = (id: string) => ({ id, name: people.get(id)!.name, photoId: photos.get(id) ?? null });
 const linkBetween = (one: string, two: string) => links.find(({ ends }) => ends.includes(one) && ends.includes(two));
 
 async function answer(request: Request): Promise<Response> {
@@ -40,7 +43,12 @@ async function answer(request: Request): Promise<Response> {
       path: target && people.has(target) ? { target: person(target), people: [], links: [], othersExist: false } : null,
     });
   }
-  const [, , , id, , otherId] = pathname.split("/");
+  const [, , , id, part, otherId] = pathname.split("/");
+  if (part === "photo") {
+    if (request.method === "PUT") photos.set(id!, (await request.json()).picture);
+    else photos.delete(id!);
+    return new Response(null, { status: 204 });
+  }
   if (id === undefined) {
     if (request.method === "GET") {
       const found = [...people.keys()].filter((one) => one.includes(searchParams.get("name")!));
@@ -56,6 +64,7 @@ async function answer(request: Request): Promise<Response> {
     return Response.json(person(added), { status: 201 });
   }
   if (!people.has(id)) return new Response(null, { status: 404 });
+  if (otherId !== undefined && request.method === "GET") return Response.json({ kind: "met", evidence: [] });
   if (otherId !== undefined) {
     links = links.filter((link) => link !== linkBetween(id, otherId));
     if (request.method === "PUT") links.push({ ends: [id, otherId], kind: (await request.json()).kind });
@@ -66,7 +75,12 @@ async function answer(request: Request): Promise<Response> {
     return Response.json({
       ...person(id),
       description: people.get(id)!.description,
-      links: known.map(({ ends, kind }) => ({ personId: other(ends, id), name: person(other(ends, id)).name, kind })),
+      links: known.map(({ ends, kind, evidenceCount = 0 }) => ({
+        personId: other(ends, id),
+        name: person(other(ends, id)).name,
+        kind,
+        evidenceCount,
+      })),
     });
   }
   if (request.method === "PUT") {
@@ -80,6 +94,7 @@ async function answer(request: Request): Promise<Response> {
 
 beforeEach(() => {
   failing = undefined;
+  photos = new Map();
   people = new Map(["Ada", "Ben", "Cleo"].map((name) => [name.toLowerCase(), { name, description: null }]));
   links = [{ ends: ["ada", "ben"], kind: "met" }];
   window.localStorage.clear();
@@ -246,4 +261,62 @@ test("does not call text saved that was typed later, and says when someone is al
   fireEvent.click(await screen.findByRole("button", { name: "Ben 0 links" }));
   await screen.findByText("Ben is already linked.");
   expect(linkBetween("ada", "ben")?.kind).toBe("met");
+});
+
+test("adds, shows and removes a photo", async () => {
+  render(<App />);
+  await edit("Ada");
+  fireEvent.change(screen.getByLabelText("Choose a photo (optional)"), { target: { files: [new File(["x"], "ada.png")] } });
+  const photo = await screen.findByAltText("Photo of Ada");
+  expect(photo.getAttribute("src")).toBe("/api/pictures/small");
+  press("Close");
+  within(await mainPerson()).getByAltText("Photo of Ada");
+
+  await edit("Ada");
+  press("Remove photo");
+  await waitFor(() => expect(screen.queryByAltText("Photo of Ada")).toBeNull());
+  expect(photos.size).toBe(0);
+});
+
+test("asks before removing a link that has evidence", async () => {
+  links[0]!.evidenceCount = 2;
+  render(<App />);
+  await edit("Ada");
+  press("Delete this person");
+  screen.getByText(/also deletes their only link and 2 pieces of evidence/);
+  press("Keep");
+  press("Remove the link with Ben");
+  screen.getByText(/also deletes 2 pieces of evidence/);
+  expect(links).toHaveLength(1);
+  press("Remove the link");
+  await waitFor(() => expect(links).toHaveLength(0));
+  // The question must not come back when they are linked again.
+  type("Link to someone", "ben");
+  fireEvent.click(await screen.findByRole("button", { name: /^Ben/ }));
+  await waitFor(() => expect(links).toHaveLength(1));
+  await screen.findByRole("button", { name: "Remove the link with Ben" });
+  expect(screen.queryByRole("group", { name: "Confirm removing the link" })).toBeNull();
+});
+
+test("says that a photo is deleted too", async () => {
+  photos.set("cleo", "p1");
+  window.history.replaceState(null, "", "/?main=cleo");
+  render(<App />);
+  await edit("Cleo");
+  press("Delete this person");
+  screen.getByText("Delete Cleo? This also deletes their photo. You cannot undo this.");
+});
+
+test("opens the evidence of a link and comes back, but not before the name is saved", async () => {
+  render(<App />);
+  await edit("Ada");
+  const open = () => screen.getByRole("button", { name: "Evidence for the link with Ben" }) as HTMLButtonElement;
+  type("Name", "Ada L");
+  expect(open().disabled).toBe(true);
+  type("Name", "Ada");
+  fireEvent.click(open());
+  await screen.findByRole("heading", { name: "Ada and Ben" });
+  await screen.findByText("They met, not documented yet");
+  press("Close");
+  await screen.findByRole("heading", { name: "Edit Ada" });
 });

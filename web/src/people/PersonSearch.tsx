@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { findPeople, type GraphPerson, type PeoplePage } from "../api/client";
+import { findPeople, type Named, type PeoplePage } from "../api/client";
 import { number } from "../format";
 
 const PAGE_SIZE = 10;
@@ -9,7 +9,7 @@ type State = { kind: "waiting" } | { kind: "failed" } | { kind: "ready"; page: P
 
 interface Props {
   label: string;
-  onSelect: (person: GraphPerson) => void;
+  onSelect: (person: Named) => void;
 }
 
 /** Finds people by part of their name, and shows the results page by page. */
@@ -48,7 +48,7 @@ export function PersonSearch({ label, onSelect }: Props) {
     // Until the new results are there, Enter must not choose somebody from the old ones.
     setState({ kind: "waiting" });
   };
-  const select = (person: GraphPerson) => {
+  const select = (person: Named) => {
     search("");
     onSelect({ id: person.id, name: person.name });
   };
@@ -89,7 +89,7 @@ export function PersonSearch({ label, onSelect }: Props) {
 interface ResultsProps {
   page: PeoplePage;
   offset: number;
-  onSelect: (person: GraphPerson) => void;
+  onSelect: (person: Named) => void;
   onMove: (offset: number) => void;
 }
 

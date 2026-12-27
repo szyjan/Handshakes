@@ -2,6 +2,15 @@
 
 Why we chose things, newest first. When a decision changes, add a new entry and mark the old one as replaced.
 
+## D12: Pictures are in the database (2026-12-27)
+
+- Status: proposed, waiting for the owner
+- Problem: D8 planned a folder of photos beside the database. Files and rows can then stop matching, for example after a crash halfway through a change or a restore.
+- Decision: keep small JPEG copies of pictures in a table of the SQLite database.
+- Why: adding, deleting, merging, backing up and restoring stay one transaction. Backups needed no new format.
+- Alternatives: the folder, which keeps the database small but needs an order of steps that survives a crash, and repairs at every start.
+- Consequences: every backup copies every picture. With 600 MB of pictures, a backup took 3 seconds and a restore 10 in a test. All pictures together are limited to 1 GB. Reconsider if that is not enough.
+
 ## D11: Restoring copies rows, not files (2026-12-27)
 
 - Status: accepted
@@ -31,7 +40,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 
 ## D8: C# backend, React frontend, SQLite (2026-12-27)
 
-- Status: accepted
+- Status: accepted, except that pictures are in the database, see D12
 - Problem: what to build the first version with.
 - Decision: ASP.NET Core on .NET 10 with EF Core (Microsoft's library for working with databases), a SQLite database file, and photos in a folder beside it. React, TypeScript and Vite for the frontend, with sigma.js drawing the graph. The frontend's types are generated from the backend's API description.
 - Why: the owner knows C# well and can review the rules and data code. SQLite needs no separate service.

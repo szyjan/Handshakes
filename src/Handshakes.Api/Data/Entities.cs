@@ -7,6 +7,8 @@ public enum LinkKind { Handshake, Met }
 
 public enum SourceKind { Manual, Sample, Import }
 
+public enum EvidenceType { Note, Quote, Photo, Article }
+
 /// <summary>Where data came from.</summary>
 public class Source
 {
@@ -91,4 +93,42 @@ public class Link
             UpdatedAt = now,
         };
     }
+}
+
+/// <summary>One item that documents a link. Which facts it may have depends on its type, see EvidenceRules.</summary>
+public class Evidence
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public required Guid LinkId { get; init; }
+    public required EvidenceType Type { get; init; }
+
+    /// <summary>The note, the quote, the caption of the photo, or a quote from the article.</summary>
+    public string? Text { get; set; }
+    public string? QuotedPerson { get; set; }
+
+    /// <summary>When the documented event happened: a year, a month or a day, such as 2015, 2015-06 or 2015-06-14.</summary>
+    public string? EventDate { get; set; }
+    public string? Url { get; set; }
+    public string? Title { get; set; }
+    public string? SiteName { get; set; }
+    public string? Summary { get; set; }
+    public required Guid SourceId { get; init; }
+    public required Guid AddedById { get; init; }
+    public required DateTime CreatedAt { get; init; }
+    public required DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// A JPEG picture of a person, or of one evidence item. It never changes: another picture gets another ID. The database
+/// deletes it together with whatever it belongs to.
+/// </summary>
+public class Picture
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public Guid? PersonId { get; init; }
+    public Guid? EvidenceId { get; init; }
+    public required DateTime CreatedAt { get; init; }
+
+    /// <summary>The last column, because SQLite reads through the whole picture to reach a column after it.</summary>
+    public required byte[] Content { get; init; }
 }

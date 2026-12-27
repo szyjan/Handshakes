@@ -38,11 +38,11 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-const person = (id: string) => ({ id, name: id });
+const person = (id: string) => ({ id, name: id, photoId: null });
 const around = (main: string, others: string[], path: GraphAround["path"] = null): GraphAround => ({
   path,
-  main: { id: main, name: main },
-  orbits: [{ distance: 1, total: others.length, people: others.map((id) => ({ id, name: id })) }],
+  main: person(main),
+  orbits: [{ distance: 1, total: others.length, people: others.map(person) }],
   links: others.map((to) => ({ from: main, to, kind: "met" })),
   uncharted: { total: 0, people: [] },
 });

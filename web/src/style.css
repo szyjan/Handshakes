@@ -41,7 +41,8 @@ section {
   margin: 1rem 0;
 }
 
-form + h2 {
+form + h2,
+button + h2 {
   margin-top: 1.5rem;
 }
 
@@ -153,7 +154,9 @@ td:last-child {
 }
 
 input[type="search"],
-input[type="text"] {
+input[type="text"],
+input[type="url"],
+textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 0.5rem 0.75rem;
@@ -311,4 +314,83 @@ input[type="file"] {
   margin-top: 0.5rem;
   color: var(--quiet);
   font: inherit;
+}
+
+.evidence .photo {
+  max-height: 16rem;
+}
+
+.photo {
+  display: block;
+  max-width: 100%;
+  max-height: 10rem;
+  /* Keeps room while it loads, and so that pictures far down the list load only when they are needed. */
+  min-height: 4rem;
+  margin: 0.5rem 0;
+  border-radius: 0.5rem;
+}
+
+textarea {
+  resize: vertical;
+}
+
+label select {
+  display: block;
+  width: 100%;
+}
+
+.small {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.path button,
+p.handshake,
+p.met {
+  color: var(--link);
+}
+
+.links .small,
+.links [role="group"] {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.evidence {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.evidence p {
+  margin: 0.25rem 0;
+}
+
+.evidence small {
+  display: block;
+}
+
+.evidence .text,
+blockquote {
+  white-space: pre-line;
+}
+
+blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line);
+}
+
+a {
+  color: #8ecbff;
+}
+
+a.button {
+  color: inherit;
 }

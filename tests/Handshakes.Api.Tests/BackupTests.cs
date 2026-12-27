@@ -30,6 +30,7 @@ public sealed class BackupTests : IAsyncLifetime
     {
         _client = _app.CreateClient();
         await _app.WithDbAsync(db => SampleData.AddAsync(db, new TestApp.StoppedClock(), People));
+        await _app.WithDbAsync(TestEvidence.AddAsync);
         await _app.Services.GetRequiredService<GraphStore>().LoadAsync(Cancel);
     }
 
@@ -64,6 +65,8 @@ public sealed class BackupTests : IAsyncLifetime
         {
             People = await db.People.AsNoTracking().OrderBy(p => p.Id).ToListAsync(),
             Links = await db.Links.AsNoTracking().OrderBy(l => l.Id).ToListAsync(),
+            Evidence = await db.Evidence.AsNoTracking().OrderBy(e => e.Id).ToListAsync(),
+            Pictures = await db.Pictures.AsNoTracking().OrderBy(p => p.Id).ToListAsync(),
             Sources = await db.Sources.AsNoTracking().OrderBy(s => s.Id).ToListAsync(),
             Contributors = await db.Contributors.AsNoTracking().OrderBy(c => c.Id).ToListAsync(),
         }));
@@ -278,6 +281,21 @@ public sealed class BackupTests : IAsyncLifetime
     [InlineData("DROP TABLE __EFMigrationsLock; CREATE TABLE __EFMigrationsLock (x CHECK (length(hex(zeroblob(200000000))) > 0)); INSERT INTO __EFMigrationsLock VALUES (1), (2), (3)")]
     [InlineData("ALTER TABLE People ADD COLUMN Evil TEXT CHECK (length(hex(zeroblob(200000000))) > 0)")]
     [InlineData("DELETE FROM __EFMigrationsHistory")]
+    [InlineData("PRAGMA writable_schema = ON; INSERT INTO sqlite_master SELECT * FROM sqlite_master WHERE name = 'sqlite_autoindex_People_1'")]
+    [InlineData("UPDATE Pictures SET Content = Content || x'00'")]
+    [InlineData("UPDATE Pictures SET Content = CAST('text' AS TEXT)")]
+    [InlineData("UPDATE Pictures SET Content = zeroblob(3000000)")]
+    [InlineData("UPDATE Pictures SET EvidenceId = NULL")]
+    [InlineData("DELETE FROM Pictures WHERE EvidenceId IS NOT NULL")]
+    [InlineData("UPDATE Evidence SET Type = 'note', Text = 'x', Url = NULL WHERE Type = 'photo'")]
+    [InlineData("UPDATE Evidence SET Type = 'rumour'")]
+    [InlineData("UPDATE Evidence SET EventDate = '2015-02-30'")]
+    [InlineData("UPDATE Evidence SET EventDate = '2015' || char(10)")]
+    [InlineData("UPDATE Evidence SET Url = 'javascript:alert(1)' WHERE Url IS NOT NULL")]
+    [InlineData("UPDATE Evidence SET Url = 'https://a:b@example.com/' WHERE Url IS NOT NULL")]
+    [InlineData("UPDATE Evidence SET Text = replace(hex(zeroblob(2500)), '0', 'x')")]
+    [InlineData("UPDATE Evidence SET Text = Text || char(0) || 'hidden'")]
+    [InlineData("UPDATE Evidence SET Title = 'Hidden' WHERE Type = 'note'")]
     [InlineData("INSERT INTO __EFMigrationsHistory VALUES ('99990101000000_Later', '99.0.0')")]
     public async Task A_backup_that_breaks_a_rule_of_the_app_is_refused_and_changes_nothing(string sql)
     {
@@ -288,6 +306,16 @@ public sealed class BackupTests : IAsyncLifetime
     [Fact]
     public async Task Search_names_from_an_older_version_are_made_again()
     {
+        // More than are saved at once.
+        await _app.WithDbAsync(async db =>
+        {
+            var one = await db.People.AsNoTracking().FirstAsync(Cancel);
+            db.People.AddRange(Enumerable.Range(0, 1001).Select(i => new Person
+            {
+                Name = $"Żaneta {i}", SourceId = one.SourceId, AddedById = one.AddedById, CreatedAt = one.CreatedAt, UpdatedAt = one.UpdatedAt,
+            }));
+            await db.SaveChangesAsync(Cancel);
+        });
         var before = await ContentAsync();
         var entries = Unpack(await DownloadAsync((await CreateAsync()).FileName));
         await File.WriteAllBytesAsync(
@@ -454,14 +482,57 @@ public sealed class BackupTests : IAsyncLifetime
         await fresh.WithDbAsync(async db => Assert.Equal(People, await db.People.CountAsync()));
     }
 
-    [Fact]
-    public async Task A_backup_from_the_first_version_can_still_be_restored()
+    [Theory]
+    [InlineData("backup-format-1.zip", 0, 0)]
+    [InlineData("backup-with-evidence.zip", 4, 3)]
+    public async Task Backups_from_earlier_versions_can_still_be_restored(string name, int evidence, int pictures)
     {
-        // This file must never be made again, because it stands for the backups people already have.
-        var file = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "backup-format-1.zip"), Cancel);
+        // These files must never be made again, because they stand for the backups people already have.
+        var file = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name), Cancel);
         var added = (await (await UploadAsync(_client, file)).Content.ReadFromJsonAsync<BackupSummary>(Json, Cancel))!;
         Assert.Equal(HttpStatusCode.NoContent, (await RestoreAsync(added.FileName)).StatusCode);
         Assert.Equal((30, added.Links), ((await ListAsync()).People, (await ListAsync()).Links));
+        await _app.WithDbAsync(async db => Assert.Equal(
+            (evidence, pictures), (await db.Evidence.CountAsync(Cancel), await db.Pictures.CountAsync(Cancel))));
+    }
+
+    [Fact]
+    public async Task Evidence_of_today_can_be_restored_where_it_is_still_yesterday()
+    {
+        // For example in a container that uses another time zone.
+        await _app.WithDbAsync(db => db.Evidence.ExecuteUpdateAsync(e => e.SetProperty(x => x.EventDate, "2026-12-28")));
+        Assert.Equal(HttpStatusCode.NoContent, (await RestoreAsync((await CreateAsync()).FileName)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Without_access_to_the_temporary_folder_nothing_happens_and_the_owner_hears_why()
+    {
+        var backup = await CreateAsync();
+        var zip = await DownloadAsync(backup.FileName);
+        var temp = Path.Combine(_app.Folder, "handshakes-temp");
+        Directory.Delete(temp);
+        await File.WriteAllTextAsync(temp, "in the way", Cancel);
+
+        foreach (var answer in new[]
+        {
+            await _client.PostAsync("/api/backups", null, Cancel), await UploadAsync(_client, zip), await RestoreAsync(backup.FileName),
+        })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+            Assert.Contains("could not be read or written", (await answer.Content.ReadFromJsonAsync<ProblemDetails>(Cancel))!.Detail);
+        }
+    }
+
+    [Fact]
+    public async Task The_owner_can_delete_one_backup()
+    {
+        var first = await CreateAsync();
+        var second = await CreateAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/backups/{first.FileName}", Cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/backups/{first.FileName}", Cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync("/api/backups/..%2Fhandshakes.db", Cancel)).StatusCode);
+        Assert.Equal(second.FileName, Assert.Single((await ListAsync()).Backups).FileName);
+        Assert.True(File.Exists(Path.Combine(_app.Folder, "handshakes.db")));
     }
 
     [Fact]

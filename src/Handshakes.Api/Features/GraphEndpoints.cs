@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Handshakes.Api.Features;
 
-public record GraphPerson(Guid Id, string Name);
+/// <param name="PhotoId">The picture of this person, if there is one.</param>
+public record GraphPerson(Guid Id, string Name, Guid? PhotoId);
 
 /// <summary>A link to draw.</summary>
 public record GraphLink(Guid From, Guid To, LinkKind Kind);
@@ -102,7 +103,7 @@ public static class GraphEndpoints
 
         // The end of an ID is random, so the ranks are too. They stay the same as long as the person exists.
         int Rank(int person) => graph.IdOf(person).GetHashCode();
-        GraphPerson ToPerson(int person) => new(graph.IdOf(person), graph.NameOf(person));
+        GraphPerson ToPerson(int person) => new(graph.IdOf(person), graph.NameOf(person), graph.PhotoOf(person));
         GraphLink ToLink(int from, int to, LinkKind kind) => new(graph.IdOf(from), graph.IdOf(to), kind);
     }
 

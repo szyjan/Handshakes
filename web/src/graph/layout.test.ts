@@ -3,10 +3,10 @@ import type { GraphAround } from "../api/client";
 import { placePeople, UNCHARTED } from "./layout";
 
 const people = (orbit: string, count: number) =>
-  Array.from({ length: count }, (_, i) => ({ id: `${orbit}-${i}`, name: `Person ${i}` }));
+  Array.from({ length: count }, (_, i) => ({ id: `${orbit}-${i}`, name: `Person ${i}`, photoId: null }));
 
 const crowded: GraphAround = {
-  main: { id: "main", name: "Main" },
+  main: { id: "main", name: "Main", photoId: null },
   orbits: [100, 150, 200, 250, 300, 300, 300].map((count, i) => ({
     distance: i + 1,
     total: 5000,

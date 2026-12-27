@@ -26,6 +26,7 @@ beforeEach(() => {
     if (request.method === "GET") return Response.json(list);
     requests.push(pathname);
     if (refusal) return refusal;
+    if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (pathname.endsWith("/restore")) return new Response(null, { status: 204 });
     if (pathname.endsWith("/upload")) sent = `${request.headers.get("Content-Type")}: ${await request.text()}`;
     return Response.json(list.backups[0]);
@@ -84,4 +85,16 @@ test("makes a backup, and adds a file from elsewhere", async () => {
   await screen.findByText(/^Added the backup of/);
   expect(requests).toEqual(["/api/backups", "/api/backups/upload"]);
   expect(sent).toBe("application/zip: zip content");
+});
+
+test("deletes a backup only after a question", async () => {
+  show();
+  await press(`Delete ${FILE}`);
+  await press("Keep");
+  expect(requests).toEqual([]);
+  await press("Delete broken.zip");
+  screen.getByText("Delete the backup broken.zip? You cannot undo this.");
+  await press("Delete");
+  await screen.findByText("Backup deleted.");
+  expect(requests).toEqual(["/api/backups/broken.zip"]);
 });

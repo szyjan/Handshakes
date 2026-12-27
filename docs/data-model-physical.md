@@ -1,8 +1,8 @@
 # Physical data model
 
-How the data is stored: one SQLite database file, and a folder of pictures beside it. What the data means, and the rules behind it, are in [data-model-logical.md](data-model-logical.md).
+How the data is stored: one SQLite database file, which also holds the pictures. What the data means, and the rules behind it, are in [data-model-logical.md](data-model-logical.md).
 
-People, Links, Sources and Contributors are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. Evidence, Pictures, ImportIdentities and `People.PictureId` are still a design, and arrive with the [plan](plan.md) step that needs them.
+All tables except ImportIdentities are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. ImportIdentities is still a design, and arrives with the [plan](plan.md) step that needs it.
 
 ## Diagram
 
@@ -10,8 +10,8 @@ People, Links, Sources and Contributors are built. Their exact definition is in 
 erDiagram
     People ||--o{ Links : "PersonAId, PersonBId"
     Links ||--o{ Evidence : LinkId
-    Pictures |o--o| Evidence : PictureId
-    Pictures |o--o| People : PictureId
+    Evidence |o--o| Pictures : EvidenceId
+    People |o--o| Pictures : PersonId
     People ||--o{ ImportIdentities : PersonId
     Sources ||--o{ ImportIdentities : SourceId
     Sources ||--o{ People : SourceId
@@ -46,7 +46,6 @@ All IDs are written by the backend in one text format, including upper or lower 
 | Name | TEXT | not blank |
 | SearchName | TEXT | the name in lower case without accents, "Łódź" becomes "lodz" |
 | Description | TEXT NULL | |
-| PictureId | TEXT NULL | the person's photo, points to Pictures |
 | SourceId, AddedById | TEXT | point to Sources and Contributors |
 | CreatedAt, UpdatedAt | TEXT | |
 
@@ -73,9 +72,7 @@ One table for all four types, with a check that each type has what it needs.
 | QuotedPerson | TEXT NULL | who said the quote, as plain text |
 | EventDate | TEXT NULL | when the documented event happened |
 | Url | TEXT NULL | web address |
-| Title, SiteName, Summary | TEXT NULL | article preview |
-| PreviewFetchedAt | TEXT NULL | empty if no preview was fetched |
-| PictureId | TEXT NULL | points to Pictures |
+| Title, SiteName, Summary | TEXT NULL | about the article, from its preview or typed in |
 | SourceId, AddedById | TEXT | as above |
 | CreatedAt, UpdatedAt | TEXT | |
 
@@ -84,11 +81,12 @@ One table for all four types, with a check that each type has what it needs.
 | Column | Type | Notes |
 | :- | :- | :- |
 | Id | TEXT | primary key |
-| FileName | TEXT | made by the app from the ID, never the original file name |
-| ContentType | TEXT | `image/jpeg`, `image/png` or `image/webp` |
-| ByteSize | INTEGER | |
-| Sha256 | TEXT | a fingerprint of the file, used to check backups |
+| PersonId | TEXT NULL | points to People, if this is somebody's photo |
+| EvidenceId | TEXT NULL | points to Evidence, if this belongs to an evidence item |
 | CreatedAt | TEXT | |
+| Content | BLOB | a JPEG file, at most 2 MB. It stays the last column, because SQLite reads through the whole picture to reach a column after it |
+
+A picture never changes. Another picture gets a new row with a new ID.
 
 ### Sources
 
@@ -126,11 +124,10 @@ CHECK (PersonAId < PersonBId)
 UNIQUE (PersonAId, PersonBId)
 CHECK (Kind IN ('handshake', 'met'))
 
--- Evidence: each type has what it needs
+-- Evidence: each type has what it needs. That a photo has a picture is checked by the backend
 CHECK (
-     (Type = 'note'    AND Text IS NOT NULL)
-  OR (Type = 'quote'   AND Text IS NOT NULL)
-  OR (Type = 'photo'   AND PictureId IS NOT NULL)
+     Type = 'photo'
+  OR (Type IN ('note', 'quote') AND Text IS NOT NULL)
   OR (Type = 'article' AND Url IS NOT NULL)
 )
 
@@ -147,15 +144,18 @@ CHECK (
   )
 )
 
--- People and Evidence: a picture is used once in each table
-UNIQUE (PictureId)
+-- Pictures: each belongs to one person or one evidence item, and those have at most one
+CHECK ((PersonId IS NULL) <> (EvidenceId IS NULL))
+UNIQUE (PersonId)
+UNIQUE (EvidenceId)
 ```
 
 | When this is deleted | The database does this |
 | :- | :- |
-| Person | deletes their links and import identities, and clears `Contributors.PersonId` |
+| Person | deletes their photo, links and import identities, and clears `Contributors.PersonId` |
 | Link | deletes its evidence |
-| Source, contributor or picture still in use | refuses |
+| Evidence | deletes its picture |
+| Source or contributor still in use | refuses |
 
 SQLite only enforces links between tables when foreign keys are switched on, so the connection string always sets `Foreign Keys=True`.
 
@@ -163,7 +163,8 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 
 - **Pair order:** the backend sorts the two IDs before saving a link.
 - **Merging:** done in one transaction, which means all of it is saved or none of it. The order is in [Merging in the database](#merging-in-the-database).
-- **Pictures:** the backend deletes the picture row and file when the person or evidence using them goes. It also makes sure that a person and an evidence item never share a picture, which the database cannot check across two tables. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
+- **Pictures:** the page makes a small JPEG of every picture, with a longest side of 800 pixels for a person or an article and 1,600 for a photo used as evidence. That leaves out what phones add, such as the place. The backend checks that each file is a JPEG with only the parts needed to show it, and nothing after its end. A photo needs a picture, an article may have one, and notes and quotes have none. All pictures together can be 1 GB.
+- **Evidence:** a text has at most 4,000 characters and may have line breaks. A web address has at most 2,000 characters, a title 300, a summary 1,000, and the name of a website or person 200. A field that does not belong to the type is refused.
 - **Event date:** must be a real calendar date and not in the future. The database only checks its shape.
 - **One change at a time:** each change is one transaction. The new graph for the memory is read inside it, and replaces the old one right after saving. If anything fails, both stay as they were.
 - **Names and descriptions:** one line of text, at most 200 and 300 characters, without spaces around it. A name needs at least one letter or digit. Line breaks, other control characters, damaged characters and characters that force a direction on the text after them are refused.
@@ -172,7 +173,8 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 ## Checking input safely
 
 - **Prefer a real parser to a pattern.** Dates go through `DateOnly.TryParseExact`, IDs through `Guid.TryParseExact` with a length check, because it ignores spaces and line breaks around the ID, and web addresses through `Uri.TryCreate`. Only `http` and `https` addresses are accepted.
-- **Requests are read strictly.** A missing, misspelled or unknown field is refused, so that it cannot quietly erase something. Requests to add or change people and links have at most 16 KB.
+- **Requests are read strictly.** A missing, misspelled or unknown field is refused, so that it cannot quietly erase something. Requests to add or change people and links have at most 16 KB, and those with a picture 4 MB.
+- **A page from the internet can be hostile.** For an article preview, the backend visits only public IPv4 addresses, on the normal web ports. It checks the address it really connects to, and again after every redirect, so a website cannot send it to this computer or an address in the home network. One small gap is left: the app does not know the public address of the router, and some routers also answer there from inside the home. It takes at most 10 seconds, 1 MB of the page and 5 MB of the picture. It reads the page tag by tag up to its body and runs nothing. The browser then makes the picture again, like any other.
 - **If a regular expression is needed, it must match the whole value.** Use `\A` and `\z` in C#. Do not use `$` or `\Z`, because both accept a line break at the end. In TypeScript, use `^` and `$` without the `m` flag. Use `[0-9]` instead of `\d`, which in C# also accepts digits from other scripts. In C#, set a time limit or use `RegexOptions.NonBacktracking`.
 - **Patterns are not the protection against injection.** SQL always gets its values as parameters, never by joining text. The frontend shows stored text as text, never as HTML.
 - **Tests** try each check with a line break at the start and end, extra text on both sides, a zero character and an SQL fragment.
@@ -182,7 +184,7 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 1. Delete the link between the two people, if there is one.
 2. For each third person linked to both, choose the link that stays (the handshake if only one is, otherwise the older), move the evidence to it, and delete the other link.
 3. Point the remaining links to the kept person, and put each pair in the right order again.
-4. Move import identities and the contributor connection. If the kept person has no photo, clear it on the other person first and then move it over.
+4. Move import identities and the contributor connection. If the kept person has no photo, move the picture of the other person over.
 5. Delete the other person.
 
 ## Indexes
@@ -194,8 +196,8 @@ An index is a sorted lookup list that makes searching fast.
 | Links (PersonAId, PersonBId), unique | one link per pair, and links of a person |
 | Links (PersonBId) | links of a person, from the other side |
 | Evidence (LinkId) | opening a link, and counting its evidence |
-| Evidence (PictureId), unique | one evidence item per picture |
-| People (PictureId), unique | one person per picture |
+| Pictures (EvidenceId), unique | one picture per evidence item, and finding it |
+| Pictures (PersonId), unique | one photo per person, and finding it |
 | ImportIdentities (PersonId) | merging and deleting |
 | Contributors (PersonId), unique | one contributor per person |
 
@@ -208,8 +210,6 @@ There is no index on `SearchName`, because searching for part of a name has to r
 ```text
 <data folder>/
   handshakes.db
-  pictures/<picture ID>.jpg
-  pictures-unused/
   backups/handshakes-<date>-<time>-<reason>.zip
   handshakes-temp/
 ```
@@ -225,15 +225,15 @@ A backup is a zip file with two entries:
 | Entry | Holds |
 | :- | :- |
 | `backup.json` | the format number (now 1), when and why it was made, the newest migration, the number of people and links, and the SHA-256 fingerprint of the database |
-| `handshakes.db` | a copy made by `VACUUM INTO`. It has the newest changes, and no remains of deleted rows |
+| `handshakes.db` | a copy made by `VACUUM INTO`, with all pictures. It has the newest changes, and no remains of deleted rows. It is not packed smaller if most of it is pictures, because that is slow and saves nothing |
 
-- **Not encrypted:** a backup holds all contacts, also people who were deleted later. The app never deletes one.
+- **Not encrypted:** a backup holds all contacts, also people who were deleted later. Only the owner deletes one.
 - **Trusting nothing:** a backup can come from anywhere. The app first checks the fingerprint, and that the tables are exactly the ones it makes itself for that migration, with no extra tables, rules, triggers or views. Then come SQLite's own integrity checks, and the IDs, texts, dates and kinds of every row, including anything hidden behind a zero character. File names inside the zip are never used as paths.
 - **Restoring:** the unpacked copy is upgraded with the normal migrations. Then its rows replace the live ones in one transaction. The live tables keep their own rules, and check every row again.
-- **Search names** are made again if an older version made them in another way. If a rule for names or other text ever becomes stricter, a migration must bring old rows in line, or old backups would be refused.
+- **Search names** are made again if an older version made them in another way. If a rule for names, evidence or pictures ever becomes stricter, a migration must bring old rows in line, or old backups would be refused. Rules that depend on today, such as "not in the future", are not used for backups.
 - **New tables:** add them to `BackupDatabase.Tables`, and add checks for their rows. A test fails if a table is forgotten.
-- **Old backups:** `backup-format-1.zip` in the tests must always restore. Keep it as it is, and add a file for each new format. It also shows whether a newer EF Core words the same migration in another way, which would make the comparison of the tables too strict.
-- **Size:** at most 300 MB for the database. The app refuses to make a backup that it would not restore.
+- **Old backups:** `backup-format-1.zip` and `backup-with-evidence.zip` in the tests must always restore. Keep them as they are, and add a file for each new format or migration. They also show whether a newer EF Core words the same migration in another way, which would make the comparison of the tables too strict.
+- **Size:** at most 1 GB of pictures, and 500 MB for everything else. While restoring, the drive needs free space for about three times the database. The app refuses to make a backup that it would not restore.
 - **Temporary files** go to `handshakes-temp/` in the data folder, never to the system's own folder, and are removed right away, or at the next start if Windows still holds one.
 
 If the database itself is damaged, the app does not start and says what to do: stop it, move `handshakes.db`, `handshakes.db-wal` and `handshakes.db-shm` out of the data folder together, start it again, and restore the newest backup that has the number of people you expect. The very newest one can be the empty database that was backed up just before a restore.
