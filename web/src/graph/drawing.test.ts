@@ -70,11 +70,17 @@ test("lights up a path without gaps, and fades everyone else", () => {
   expect(lit()).toEqual([["Ada", "Ben"], ["Ben", "Cleo"]]);
   expect(named()).toEqual(["Ada", "Ben", "Cleo"]);
   expect(screen.graph.getNodeAttribute("Ben", "opacity")).toBe(1);
+  // Ben stands below Ada, so her name moves out of the way.
+  expect(screen.graph.getNodeAttribute("Ben", "y")).toBeLessThan(0);
+  expect(screen.graph.getNodeAttribute("Ada", "labelPosition")).toBe("above");
+  // Only a transparent background leaves the dots and links of the path bright.
+  expect(screen.graph.getNodeAttribute("Ben", "labelBackground")).toBe("#0a0f1c00");
   expect(screen.graph.getNodeAttribute("Dan", "opacity")).toBeLessThan(0.5);
 
   drawing.show(around("Ada", ["Ben", "Cleo", "Dan"]));
   expect(lit()).toEqual([]);
   expect(screen.graph.getNodeAttribute("Dan", "opacity")).toBe(1);
+  expect(screen.graph.getNodeAttribute("Ben", "labelBackground")).toBe("#0a0f1c99");
 });
 
 test("lights up the links one after another, and stops when something else is shown", () => {

@@ -21,6 +21,7 @@ interface PersonOnScreen {
   label: string;
   opacity: number;
   labelVisibility: "auto" | "visible" | "hidden";
+  labelBackground: string;
   labelPosition: "left" | "right" | "above" | "below";
   zIndex: number;
 }
@@ -68,7 +69,7 @@ export class Drawing {
             labelPosition: { attribute: "labelPosition" },
             labelColor: "#e7ecf6",
             labelSize: 13,
-            labelBackgroundColor: "#0a0f1c99",
+            labelBackgroundColor: { attribute: "labelBackground" },
             labelBackgroundPadding: 3,
             backdropVisibility: { whenState: "isHovered", then: "visible", else: "hidden" },
             backdropColor: "#1c2942",
@@ -118,6 +119,9 @@ export class Drawing {
     const path = around.path?.links ?? [];
     const onPath = new Set(around.path?.people.map((person) => person.id));
     const target = around.path?.target.id;
+    // The name of the main person goes to the other side of the first step.
+    const firstStep = people.find((person) => person.id === around.path?.people[1]?.id);
+    const pathGoesDown = firstStep !== undefined && firstStep.y < 0;
 
     this.graph.clear();
     for (const { id, name, orbit, x, y, size } of people) {
@@ -129,7 +133,9 @@ export class Drawing {
         opacity: onPath.has(id) || id === target ? 1 : path.length > 0 ? 0.25 : orbit === UNCHARTED ? 0.5 : 1,
         labelVisibility:
           orbit === 0 || onPath.has(id) || id === target ? "visible" : path.length > 0 ? "hidden" : "auto",
-        labelPosition: orbit === 0 ? "below" : onPath.has(id) ? namePosition(orbit, x, y) : x < 0 ? "left" : "right",
+        // Behind a name on a path, everyone else has faded already. A background would only dim the path itself.
+        labelBackground: path.length > 0 ? "#0a0f1c00" : "#0a0f1c99",
+        labelPosition: orbit === 0 ? (pathGoesDown ? "above" : "below") : onPath.has(id) ? namePosition(orbit, x, y) : x < 0 ? "left" : "right",
         zIndex: orbit === 0 || onPath.has(id) || id === target ? 2 : orbit === 1 ? 1 : 0,
       });
     }
