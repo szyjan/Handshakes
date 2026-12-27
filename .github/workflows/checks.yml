@@ -1,0 +1,57 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The app is used on Windows. Its container will run on Linux.
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      # Actions are fixed to an exact commit, because a version name can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the frontend packages
+        run: npm ci --prefix web
+      - name: Backend style
+        run: dotnet format --verify-no-changes
+      - name: Backend build and tests
+        run: dotnet test
+      - name: Frontend types from the API
+        run: npm run --prefix web api-types
+      - name: Generated files are committed
+        run: git diff --exit-code
+      - name: Frontend style and mistakes
+        run: npm run --prefix web lint
+      - name: Frontend build
+        run: npm run --prefix web build
+      - name: Frontend tests
+        run: npm test --prefix web

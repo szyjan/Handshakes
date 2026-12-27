@@ -61,7 +61,12 @@ export function drawSky(context: CanvasRenderingContext2D, width: number, height
     [0.85, 0.8, 0.6, "24, 92, 120"],
   ] as const) {
     const cloud = context.createRadialGradient(
-      x * width, y * height, 0, x * width, y * height, radius * Math.max(width, height),
+      x * width,
+      y * height,
+      0,
+      x * width,
+      y * height,
+      radius * Math.max(width, height),
     );
     cloud.addColorStop(0, `rgba(${color}, 0.2)`);
     cloud.addColorStop(1, `rgba(${color}, 0)`);

@@ -83,7 +83,8 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onCl
     person.links.length > 0 && (person.links.length === 1 ? "their only link" : `their ${links}`),
     evidence > 0 && `${amountOf(evidence, "piece", "pieces")} of evidence`,
   ].filter((loss) => typeof loss === "string");
-  const unsaved = name !== (saved?.name ?? person.name) || description !== (saved?.description ?? person.description ?? "");
+  const unsaved =
+    name !== (saved?.name ?? person.name) || description !== (saved?.description ?? person.description ?? "");
   return (
     <section aria-label="Edit a person">
       <form
@@ -96,12 +97,7 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onCl
         }}
       >
         <h2>Edit {person.name}</h2>
-        <PersonFields
-          name={name}
-          description={description}
-          onName={setName}
-          onDescription={setDescription}
-        />
+        <PersonFields name={name} description={description} onName={setName} onDescription={setDescription} />
         <div className="buttons">
           <button disabled={busy || name.trim() === ""}>Save</button>
           <button type="button" onClick={onClose}>
@@ -169,7 +165,8 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onCl
       {asking ? (
         <div role="group" aria-label="Confirm deleting">
           <p>
-            Delete {person.name}? {losses.length > 0 && `This also deletes ${listed.format(losses)}. `}You cannot undo this.
+            Delete {person.name}? {losses.length > 0 && `This also deletes ${listed.format(losses)}. `}You cannot undo
+            this.
           </p>
           <div className="buttons">
             <button
@@ -199,7 +196,12 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onCl
 }
 
 /** Lower case and without accents. Like the search on the server, it also turns "ł" into "l". */
-const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "").replaceAll("ł", "l");
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "")
+    .replaceAll("ł", "l");
 
 interface LinksProps {
   person: PersonDetails;
@@ -257,8 +259,8 @@ function Links({ person, busy, onKind, onRemove, unsaved, onOpen }: LinksProps) 
             {asking === link.personId && (
               <div role="group" aria-label="Confirm removing the link">
                 <p>
-                  Remove this link? This also deletes {amountOf(link.evidenceCount, "piece", "pieces")} of evidence. You cannot undo
-                  this.
+                  Remove this link? This also deletes {amountOf(link.evidenceCount, "piece", "pieces")} of evidence. You
+                  cannot undo this.
                 </p>
                 <div className="buttons">
                   <button

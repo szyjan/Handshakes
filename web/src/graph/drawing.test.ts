@@ -113,7 +113,10 @@ test("lights up a path without gaps, and fades everyone else", () => {
   const drawing = new Drawing(document.createElement("div"), () => {});
   drawing.show(around("Ada", ["Ben", "Cleo", "Dan"], pathToCleo), true);
 
-  expect(lit.map(({ from, to }) => [nearest(from), nearest(to)])).toEqual([["Ada", "Ben"], ["Ben", "Cleo"]]);
+  expect(lit.map(({ from, to }) => [nearest(from), nearest(to)])).toEqual([
+    ["Ada", "Ben"],
+    ["Ben", "Cleo"],
+  ]);
   expect(named()).toEqual(["Ada", "Ben", "Cleo"]);
   expect(screen.graph.getNodeAttribute("Ben", "opacity")).toBe(1);
   // Ben stands below Ada, so her name moves out of the way.
@@ -171,7 +174,13 @@ test("does not take long to light up a long path", () => {
 
 test("makes the dots of a crowded orbit smaller when the window gets smaller", () => {
   const drawing = new Drawing(document.createElement("div"), () => {});
-  drawing.show(around("Ada", Array.from({ length: 100 }, (_, i) => `Person ${i}`)), true);
+  drawing.show(
+    around(
+      "Ada",
+      Array.from({ length: 100 }, (_, i) => `Person ${i}`),
+    ),
+    true,
+  );
   const before = screen.graph.getNodeAttribute("Person 5", "size");
 
   screen.size = { width: 700, height: 450 };

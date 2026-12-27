@@ -75,10 +75,10 @@ public sealed class PeopleApiTests : IAsyncLifetime
         Assert.Equal(["Zofia Łódzewicz"], (await GetAsync("/api/people?name=lodz+zof")).People.Select(p => p.Name));
 
         var names = (await GetAsync("/api/people?name=ma&limit=200")).People.Select(p => p.Name).ToList();
-        var starting = names.TakeWhile(n => n.StartsWith("Ma")).ToList();
+        var starting = names.TakeWhile(n => n.StartsWith("Ma", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(starting);
         Assert.NotEqual(names.Count, starting.Count);
-        Assert.DoesNotContain(names.Skip(starting.Count), n => n.StartsWith("Ma"));
+        Assert.DoesNotContain(names.Skip(starting.Count), n => n.StartsWith("Ma", StringComparison.Ordinal));
     }
 
     [Theory]

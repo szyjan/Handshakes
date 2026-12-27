@@ -68,7 +68,10 @@ export function App() {
   const refresh = () => setAttempt((last) => last + 1);
 
   // The name and photo in the graph are the newest ones.
-  const shown = graph?.path && graph.path.target.id === selected?.id ? graph.path.target : selected && { ...selected, photoId: null };
+  const shown =
+    graph?.path && graph.path.target.id === selected?.id
+      ? graph.path.target
+      : selected && { ...selected, photoId: null };
 
   return (
     <div className="app">
@@ -155,7 +158,10 @@ export function App() {
               <h2>Main person</h2>
               <p className="person">{graph.main.name}</p>
               <Photo person={graph.main} />
-              <button aria-label={`Edit ${graph.main.name}`} onClick={() => setPanel({ kind: "edit", id: graph.main!.id })}>
+              <button
+                aria-label={`Edit ${graph.main.name}`}
+                onClick={() => setPanel({ kind: "edit", id: graph.main!.id })}
+              >
                 Edit
               </button>
             </section>

@@ -5,7 +5,15 @@ import { App } from "./App";
 
 // The test browser has no WebGL, so the drawing is replaced by a list of the names it would draw.
 vi.mock("./graph/GraphCanvas", () => ({
-  GraphCanvas: ({ graph, gradually, onSelect }: { graph: GraphAround; gradually: boolean; onSelect: (person: { id: string; name: string }) => void }) => (
+  GraphCanvas: ({
+    graph,
+    gradually,
+    onSelect,
+  }: {
+    graph: GraphAround;
+    gradually: boolean;
+    onSelect: (person: { id: string; name: string }) => void;
+  }) => (
     <div data-testid="graph" data-gradually={gradually}>
       {[...graph.orbits.flatMap((orbit) => orbit.people), ...graph.uncharted.people].map((person) => (
         <button key={person.id} onClick={() => onSelect(person)}>
@@ -35,7 +43,8 @@ function answer(address: URL): Response {
   }
   const other = id === "ada" ? "ben" : "ada";
   const target = address.searchParams.get("targetPersonId") as keyof typeof everyone | null;
-  const uncharted = address.searchParams.get("showUncharted") === "true" ? [{ id: "cleo", name: "Cleo", photoId: null }] : [];
+  const uncharted =
+    address.searchParams.get("showUncharted") === "true" ? [{ id: "cleo", name: "Cleo", photoId: null }] : [];
   return Response.json({
     main: { id, name: everyone[id], photoId: null },
     orbits: [1, 2, 3, 4, 5, 6, 7].map((distance) => ({
@@ -49,7 +58,8 @@ function answer(address: URL): Response {
       target && target in everyone
         ? {
             target: { id: target, name: everyone[target], photoId: null },
-            people: target === "cleo" ? [] : [id, target].map((one) => ({ id: one, name: everyone[one], photoId: null })),
+            people:
+              target === "cleo" ? [] : [id, target].map((one) => ({ id: one, name: everyone[one], photoId: null })),
             links: target === "cleo" ? [] : [{ from: id, to: target, kind: "met" }],
             othersExist: true,
           }
@@ -160,7 +170,13 @@ test("the switches ask for a new graph", async () => {
 
 test("says so when there is nobody yet", async () => {
   vi.stubGlobal("fetch", async () =>
-    Response.json({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] }, path: null } satisfies GraphAround),
+    Response.json({
+      main: null,
+      orbits: [],
+      links: [],
+      uncharted: { total: 0, people: [] },
+      path: null,
+    } satisfies GraphAround),
   );
   render(<App />);
   await screen.findByText("There is nobody in this graph yet.");

@@ -17,7 +17,15 @@ beforeEach(() => {
     people: 3,
     links: 1,
     backups: [
-      { fileName: FILE, bytes: 2 * 1024 * 1024, added: true, createdAt: "2026-12-27T15:33:00Z", reason: "manual", people: 1200, links: 5000 },
+      {
+        fileName: FILE,
+        bytes: 2 * 1024 * 1024,
+        added: true,
+        createdAt: "2026-12-27T15:33:00Z",
+        reason: "manual",
+        people: 1200,
+        links: 5000,
+      },
       { fileName: "broken.zip", bytes: 5, added: false, createdAt: null, reason: null, people: null, links: null },
     ],
   };
@@ -53,7 +61,9 @@ test("asks before restoring, and says what will change", async () => {
   const onRestored = vi.fn();
   show(onRestored);
   await press(`Restore ${FILE}`);
-  screen.getByText(/goes back to 1,200 people and 5,000 links\. It has 3 people and 1 link now, and backs those up first/);
+  screen.getByText(
+    /goes back to 1,200 people and 5,000 links\. It has 3 people and 1 link now, and backs those up first/,
+  );
   await press("Cancel");
   expect(requests).toEqual([]);
 

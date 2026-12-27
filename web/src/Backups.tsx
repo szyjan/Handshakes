@@ -85,8 +85,9 @@ export function Backups({ onRestored, onClose }: Props) {
       {chosen && list && (
         <div role="group" aria-label="Confirm restoring" className="question">
           <p>
-            Restore the backup of {moment(chosen.createdAt!)}? The app goes back to {amount(chosen.people!, chosen.links!)}. It has{" "}
-            {amount(list.people, list.links)} now, and backs those up first.
+            Restore the backup of {moment(chosen.createdAt!)}? The app goes back to{" "}
+            {amount(chosen.people!, chosen.links!)}. It has {amount(list.people, list.links)} now, and backs those up
+            first.
           </p>
           <div className="buttons">
             <button
@@ -223,9 +224,10 @@ export function Backups({ onRestored, onClose }: Props) {
             />
           </label>
           <p className="quiet">
-            Backups are files in {list.folder}, {size(list.backups)} together.
-            The app makes one before every restore, upgrade and merge, and only you can delete them. They are not encrypted, and hold
-            everybody and every photo that was in the app at that time, also what you deleted later. Keep a copy on another drive in case this one breaks.
+            Backups are files in {list.folder}, {size(list.backups)} together. The app makes one before every restore,
+            upgrade and merge, and only you can delete them. They are not encrypted, and hold everybody and every photo
+            that was in the app at that time, also what you deleted later. Keep a copy on another drive in case this one
+            breaks.
           </p>
         </>
       )}

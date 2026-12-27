@@ -59,7 +59,12 @@ public sealed class DatabaseTests : IAsyncLifetime
         // Many random IDs, so that the order in C# is checked against the order in the database.
         var people = Enumerable.Range(0, 60).Select(i => new Person
         {
-            Id = Guid.NewGuid(), Name = $"P{i}", SourceId = _source, AddedById = _owner, CreatedAt = Now, UpdatedAt = Now,
+            Id = Guid.NewGuid(),
+            Name = $"P{i}",
+            SourceId = _source,
+            AddedById = _owner,
+            CreatedAt = Now,
+            UpdatedAt = Now,
         }).ToList();
         db.People.AddRange(people);
         db.Links.AddRange(people.Zip(people.Skip(1), (a, b) => NewLink(a, b)));

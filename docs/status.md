@@ -15,10 +15,12 @@ Where the project stands right now.
 - Step 5: adding, editing and deleting people and links
 - Step 6: backup and restore. The app can hold real contacts now, in their own data folder, see [overview.md](overview.md#your-own-data)
 - Step 7: photos of people, evidence on links and article previews
+- Step 8: merging two people
+- Linters and formatters for the backend and the frontend, and a GitHub check that runs everything for each pull request
 
 ## In progress
 
-Step 8: merging two people is built, and waits for the owner to try it
+Nothing
 
 ## Next
 

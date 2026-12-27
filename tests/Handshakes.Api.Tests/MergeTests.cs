@@ -2,11 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Handshakes.Api.Backup;
 using Handshakes.Api.Data;
 using Handshakes.Api.Features;
 using Handshakes.Api.Graph;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Handshakes.Api.Tests.TestEvidence;
@@ -42,8 +40,13 @@ public sealed class MergeTests : IAsyncLifetime
 
     private Person NewPerson(string name, Guid? id = null) => new()
     {
-        Id = id ?? Guid.CreateVersion7(), Name = name, Description = $"About {name}",
-        SourceId = _source, AddedById = _owner, CreatedAt = TestApp.Now, UpdatedAt = TestApp.Now,
+        Id = id ?? Guid.CreateVersion7(),
+        Name = name,
+        Description = $"About {name}",
+        SourceId = _source,
+        AddedById = _owner,
+        CreatedAt = TestApp.Now,
+        UpdatedAt = TestApp.Now,
     };
 
     private Link NewLink(Person one, Person other, LinkKind kind, int day = 0) =>
@@ -51,11 +54,16 @@ public sealed class MergeTests : IAsyncLifetime
 
     private Evidence Note(Link link, string text) => new()
     {
-        LinkId = link.Id, Type = EvidenceType.Note, Text = text,
-        SourceId = _source, AddedById = _owner, CreatedAt = TestApp.Now, UpdatedAt = TestApp.Now,
+        LinkId = link.Id,
+        Type = EvidenceType.Note,
+        Text = text,
+        SourceId = _source,
+        AddedById = _owner,
+        CreatedAt = TestApp.Now,
+        UpdatedAt = TestApp.Now,
     };
 
-    private Picture PhotoOf(Person person) => new() { PersonId = person.Id, Content = Jpeg(), CreatedAt = TestApp.Now };
+    private static Picture PhotoOf(Person person) => new() { PersonId = person.Id, Content = Jpeg(), CreatedAt = TestApp.Now };
 
     private async Task SaveAsync(params object[] rows)
     {
@@ -132,8 +140,13 @@ public sealed class MergeTests : IAsyncLifetime
         var between = NewLink(kept, removed, LinkKind.Handshake);
         var photo = new Evidence
         {
-            LinkId = ofRemoved[3].Id, Type = EvidenceType.Photo, Text = "photo",
-            SourceId = _source, AddedById = _owner, CreatedAt = TestApp.Now, UpdatedAt = TestApp.Now,
+            LinkId = ofRemoved[3].Id,
+            Type = EvidenceType.Photo,
+            Text = "photo",
+            SourceId = _source,
+            AddedById = _owner,
+            CreatedAt = TestApp.Now,
+            UpdatedAt = TestApp.Now,
         };
         var picture = new Picture { EvidenceId = photo.Id, Content = Jpeg(), CreatedAt = TestApp.Now };
         await SaveAsync(

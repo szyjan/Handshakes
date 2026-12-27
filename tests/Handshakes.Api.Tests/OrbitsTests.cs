@@ -1,3 +1,4 @@
+using System.Globalization;
 using Handshakes.Api.Data;
 using Handshakes.Api.Graph;
 
@@ -14,7 +15,7 @@ public class OrbitsTests
         {
             // "1-2" is a handshake, "1~2" means they met.
             var ends = link.Split('-', '~');
-            return (Id(int.Parse(ends[0])), Id(int.Parse(ends[1])), link.Contains('-') ? LinkKind.Handshake : LinkKind.Met);
+            return (Id(int.Parse(ends[0], CultureInfo.InvariantCulture)), Id(int.Parse(ends[1], CultureInfo.InvariantCulture)), link.Contains('-') ? LinkKind.Handshake : LinkKind.Met);
         })],
         owner is { } o ? Id(o) : null);
 

@@ -26,7 +26,7 @@ public sealed class PreviewTests : IAsyncLifetime
     private string _address = "";
 
     /// <summary>Allows this computer, but only the made-up website on it.</summary>
-    private class TestWeb : PublicWeb
+    private sealed class TestWeb : PublicWeb
     {
         protected override bool MayAsk(Uri address) => address.Port != 443 && address.Host == "127.0.0.1";
 
@@ -179,7 +179,7 @@ public sealed class PreviewTests : IAsyncLifetime
         Assert.Null(await GetAsync("/a"));
     }
 
-    private class Packed(string packing) : IResult
+    private sealed class Packed(string packing) : IResult
     {
         public Task ExecuteAsync(HttpContext context)
         {

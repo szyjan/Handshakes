@@ -61,6 +61,8 @@ Not planned yet, but the design should not block them.
   - The side panel in the same style.
   - A choice of looks, such as a calmer one for long work.
 
+- **A more organized page.** The side panel grew one feature at a time. Choose guidelines for a clear and usable page, organize the panel by them, and check every feature against them.
+
 ## Assumptions
 
 Proposed to the owner and not objected to. Cheap to change until they are built.

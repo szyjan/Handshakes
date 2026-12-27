@@ -16,7 +16,9 @@ export async function shrink(file: Blob, longestSide: number): Promise<string> {
   try {
     picture = await createImageBitmap(file);
   } catch {
-    throw new Refused("The browser cannot open this picture. Photos from an iPhone (HEIC) have to be saved as JPEG first.");
+    throw new Refused(
+      "The browser cannot open this picture. Photos from an iPhone (HEIC) have to be saved as JPEG first.",
+    );
   }
   try {
     const scale = Math.min(1, longestSide / Math.max(picture.width, picture.height));
@@ -44,7 +46,7 @@ const toBase64 = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve((reader.result as string).split(",")[1]!);
-    reader.onerror = () => reject(reader.error);
+    reader.onerror = () => reject(reader.error ?? new Error("The picture could not be read."));
     reader.readAsDataURL(file);
   });
 

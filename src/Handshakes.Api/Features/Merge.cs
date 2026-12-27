@@ -58,7 +58,9 @@ public class Merge
         var people = await db.People.Where(p => p.Id == keptId || p.Id == removedId)
             .Select(p => new
             {
-                p.Id, p.Name, p.Description,
+                p.Id,
+                p.Name,
+                p.Description,
                 PhotoId = db.Pictures.Where(i => i.PersonId == p.Id).Select(i => (Guid?)i.Id).FirstOrDefault(),
             })
             .ToDictionaryAsync(p => p.Id, cancel);
