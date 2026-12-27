@@ -19,16 +19,18 @@ A short guide for the person running this project.
 
 ## Agents
 
-- **design-critic** looks for weak points in a design. It has no tools for changing files.
-- **code-reviewer** checks finished code. It is told not to change anything, but it can run commands, so read any permission prompt it causes.
-- **security-reviewer** looks for ways a design or code could be attacked or leak personal data.
-- **performance-reviewer** looks for what would be slow or heavy at the size we design for, and measures it when it can.
+- **design-critic** looks for weak points in a design.
+- **code-reviewer** checks that finished code works and is tested.
+- **security-reviewer** looks for ways a feature, design or code could be attacked or leak personal data.
+- **performance-reviewer** looks for what would be slow or heavy at the size we design for.
 
-The last two review both designs and code. Like code-reviewer, they can run commands but are told not to change the project. Reviewers work separately and do not see each other's findings.
+The last two take part three times: when we discuss a feature, before Claude proposes a design or a change to one, and when code is finished. Reviewers work separately and do not see each other's findings.
+
+Reviewers can only read and report. They have no tools for changing files or running commands, so this does not depend on them following instructions. After a change to an agent file, start a new Claude session, because a session that is already open may keep the old version. When a finding needs a test or a measurement, the main Claude session runs it for them.
 
 ## A typical feature
 
-1. `/clarify` until you agree on what "done" means.
+1. `/clarify` until you agree on what "done" means. Security and performance concerns come up here already.
 2. `/challenge-design` if there is a big choice to make. It gets a general, a security and a performance review.
 3. `/build-loop` to plan, build and test in small steps. The finished code gets the same three kinds of review, repeated until nothing serious is left.
 4. Try the result yourself, then approve the commit.

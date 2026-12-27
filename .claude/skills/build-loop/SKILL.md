@@ -14,6 +14,7 @@ Work to do, if given: $ARGUMENTS
 
 - Read the related docs and code. If the goal or the "done when" is unclear, use the `clarify` skill first.
 - If the plan needs a decision that is hard to undo, use the `challenge-design` skill.
+- If the plan covers something the `security-reviewer` and `performance-reviewer` agents have not seen as an idea or a design, ask both to review the plan before you show it.
 - Split the work into steps that each leave the project working. Show the user the steps and how each will be checked, and wait for their agreement before you write code.
 
 ## 2. Repeat for each step
@@ -25,14 +26,23 @@ Work to do, if given: $ARGUMENTS
 
 ## 3. Review
 
-Every code change gets three independent reviews. Do not skip one because the change looks harmless. A reviewer with nothing to report says so quickly.
+Every code change gets three independent reviews. The only exception is a change to wording or comments that cannot affect how anything behaves. Agent instructions, settings and packages do affect behaviour. Do not skip a review because the change looks harmless. A reviewer with nothing to report says so quickly.
+
+The reviewers can only read, so prepare what they need:
+
+- Save the full change since the work started, including anything already committed, as `.review/change.diff`. Git ignores that folder. Leave out generated files, such as package lock files, generated API types and EF Core snapshot and designer files, and list their names instead. Keep the migrations themselves.
+- List the new files, because `git diff` leaves out files Git does not track yet.
+- Save the output of the tests and checks in `.review/` too. If packages changed, include `dotnet list package --vulnerable --include-transitive` or `npm audit`. If speed could be affected, include measurements with made-up data at the target size, each run several times: the script, the data size, the machine, and the typical and slowest results.
+- Pass on all results, including bad ones.
+
+Then:
 
 1. Ask these agents, at the same time and separately:
    - `code-reviewer`: does it work, and is it tested?
    - `security-reviewer`: can it be attacked, or leak personal data?
    - `performance-reviewer`: is it fast enough at the size we design for?
-2. Give each one the goal, the "done when" and the changed files. Do not share your own opinion or another reviewer's findings, so that each view stays independent.
-3. Check each finding yourself. Fix the real ones, with a test where practical, and run the checks again. If you reject a finding, note why.
+2. Give each one the goal, the "done when", the changed files and the paths in `.review/`. Do not share your own opinion or another reviewer's findings, so that each view stays independent.
+3. Run what a reviewer asked for to settle a finding, and save the result in `.review/`. If you use a result to reject a **must fix**, let a fresh copy of that reviewer judge it. Check each finding yourself. Fix the real ones, with a test where practical, and run the checks again. If you reject a finding, note why.
 4. If you fixed a **must fix**, ask a fresh copy of the reviewer that found it to review the new version. Ask the others again too if the fix changed code they cover. Two fixes can pull against each other, for example a security check that slows an import.
 5. Repeat until no **must fix** is left. After three rounds, stop and show the user what remains. Only the user can accept a **must fix** that stays, and it is then recorded in `docs/decisions.md`.
 

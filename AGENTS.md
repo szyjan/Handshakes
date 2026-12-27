@@ -28,7 +28,8 @@ Read these before planning work, and keep them current:
 - Use plain language, explain technical terms briefly, and recommend an option when you ask them to choose.
 - Agree on the goal before building, and get design decisions approved by the owner.
 - Work in small steps that are tested and reviewed, then update the docs.
-- Every design decision and every code change gets an independent security review and an independent performance review, next to the general review. The agents are in `.claude/agents/`.
+- Get an independent security review and an independent performance review at three moments: when a discussed feature becomes concrete, before you propose a design or a change to one, and when a code change is finished. This also applies when no skill is running. Only changes to wording or comments that cannot affect behaviour are exempt. Tell the owner what the reviews found.
+- Reviewers in `.claude/agents/` only report findings. Never give them a tool that can change files or run commands. The main session runs what they ask for.
 - Step-by-step guides for this are in `.claude/skills/`: `clarify`, `challenge-design`, `build-loop` and `update-docs`.
 
 ## Commands

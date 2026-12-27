@@ -1,6 +1,6 @@
 ---
 name: challenge-design
-description: Test a design decision critically before it is accepted. Use when choosing a tech stack, architecture, data model, API shape or major dependency, or when the user asks for criticism, a second opinion or what could go wrong.
+description: Test a design decision critically before it is accepted. Use when choosing or changing a tech stack, architecture, data model, API shape or major dependency, before a design change is proposed to the user, or when the user asks for criticism, a second opinion or what could go wrong.
 argument-hint: "[decision or proposal]"
 ---
 
@@ -17,7 +17,7 @@ Decision, if one was given: $ARGUMENTS
    - `performance-reviewer`: does this design hold up at the size we design for?
 
    Do not tell them which option you prefer or what another reviewer said, so that each view stays independent.
-3. Check their findings yourself. Point out where two of them pull in different directions. Drop any that do not apply to this project, and say so if you disagree with one.
+3. The reviewers can only read. Run any check or measurement they ask for to settle a finding. Check their findings yourself. Point out where two of them pull in different directions. Drop any that do not apply to this project, and say so if you disagree with one.
 4. Report to the user in plain words:
    - **Verdict**: keep, change or reject, with the main reason
    - **Problems that matter**: at most five, worst first, each with what would go wrong, a fix and which review found it. Go over five rather than leave out a **must fix**
