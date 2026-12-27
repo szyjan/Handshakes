@@ -1,17 +1,23 @@
 import Graph from "graphology";
 import Sigma from "sigma";
+import { sdfCircle } from "sigma/rendering";
 import type { GraphAround, GraphLink } from "../api/client";
+import { drawLight, drawSky, LINK_COLORS, traced, type PathLine } from "./background";
 import { DISTANT, placePeople, ring, UNCHARTED } from "./layout";
+import { GLOW, layerStar } from "./star";
 
 const GLIDE_MS = 650;
 /** Half the width of the drawing, in its own units, and the empty edge around it in pixels. */
 const HALF_WIDTH = ring(UNCHARTED).radius + 30;
 const PADDING = 20;
 const PATH_DOT = 8;
-/** The links of a path appear one after another, but a long path must not take longer than this in total. */
-const REVEAL_STEP_MS = 200;
-const REVEAL_MS = 1400;
-const LINK_COLORS = { handshake: "#ffd166", met: "#5cc8ff" };
+/** Names start inside the glow, because sigma measures from its edge. */
+const NAME_MARGIN = -3;
+/** The light takes this long per link, but a long path must not take longer than the maximum. */
+const TRACE_MS_PER_LINK = 350;
+const TRACE_MAX_MS = 2000;
+/** The empty space between a line of light and a star, in pixels, as on a map of constellations. */
+const STAR_GAP = 5;
 
 interface PersonOnScreen {
   x: number;
@@ -28,9 +34,7 @@ interface PersonOnScreen {
 
 interface LinkOnScreen {
   color: string;
-  size: number;
   opacity: number;
-  depth: "edges" | "topEdges";
 }
 
 const linkKey = (link: GraphLink) => [link.from, link.to].sort().join(" ");
@@ -47,14 +51,18 @@ function namePosition(orbit: number, x: number, y: number) {
 export class Drawing {
   private readonly graph = new Graph<PersonOnScreen, LinkOnScreen>();
   private readonly sigma;
+  private readonly sky: HTMLCanvasElement;
   private readonly rings: HTMLCanvasElement;
   private glide = 0;
   private around: GraphAround | undefined;
   private main: string | undefined;
-  private reveal = 0;
+  private trace = 0;
+  /** How far the light has come along the path, from 0 to 1. */
+  private progress = 0;
 
   constructor(container: HTMLElement, onSelect: (person: { id: string; name: string } | undefined) => void) {
     this.sigma = new Sigma(this.graph, container, {
+      primitives: { nodes: { shapes: [sdfCircle()], layers: [layerStar()], label: { margin: NAME_MARGIN } } },
       styles: {
         nodes: [
           {
@@ -78,17 +86,16 @@ export class Drawing {
         ],
         edges: [
           {
-            size: { attribute: "size" },
+            size: 1,
             color: { attribute: "color" },
             opacity: { attribute: "opacity" },
-            depth: { attribute: "depth" },
           },
         ],
       },
       settings: {
         itemSizesReference: "screen",
         // Just above the dots of orbit 2, so that names first appear on orbit 1.
-        labelRenderedSizeThreshold: 5.1,
+        labelRenderedSizeThreshold: 5.1 * GLOW,
         labelDensity: 0.6,
         labelGridCellSize: 150,
         minCameraRatio: 0.02,
@@ -100,16 +107,22 @@ export class Drawing {
     this.sigma.setCustomBBox({ x: [-HALF_WIDTH, HALF_WIDTH], y: [-HALF_WIDTH, HALF_WIDTH] });
     this.rings = this.sigma.createCanvas("rings", { beforeLayer: "stage" });
     this.sigma.on("afterRender", () => this.drawRings());
-    this.sigma.on("resize", () => this.fitDots());
+    this.sky = this.sigma.createCanvas("sky", { beforeLayer: "rings" });
+    this.paintSky();
+    this.sigma.on("resize", () => {
+      this.paintSky();
+      this.fitDots();
+    });
     this.sigma.on("clickNode", ({ node }) =>
       onSelect({ id: node, name: this.graph.getNodeAttribute(node, "label") }),
     );
     this.sigma.on("clickStage", () => onSelect(undefined));
   }
 
-  show(around: GraphAround) {
+  /** @param gradually Whether the path lights up from the first person to the last, or all at once. */
+  show(around: GraphAround, gradually: boolean) {
     cancelAnimationFrame(this.glide);
-    window.clearTimeout(this.reveal);
+    cancelAnimationFrame(this.trace);
     const before = new Map(this.graph.mapNodes((id, { x, y }) => [id, { x, y }] as const));
     const people = placePeople(around, this.pixelsPerUnit());
     const newMain = this.main !== around.main?.id;
@@ -142,56 +155,43 @@ export class Drawing {
     for (const link of around.links) {
       this.graph.addEdgeWithKey(linkKey(link), link.from, link.to, {
         color: LINK_COLORS[link.kind],
-        size: 1,
         opacity: path.length > 0 ? 0.12 : 0.5,
-        depth: "edges",
       });
     }
 
     if (newMain) {
       void this.sigma.getCamera().animate({ x: 0.5, y: 0.5, ratio: 1 }, { duration: this.duration() });
     }
-    this.lightUp(path, newMain && before.size > 0 ? this.duration() : 0);
     this.moveTo(new Map(people.map(({ id, x, y }) => [id, { x, y }])), before);
+    this.lightUp(gradually ? path.length : 0);
   }
 
   close() {
     cancelAnimationFrame(this.glide);
-    window.clearTimeout(this.reveal);
+    cancelAnimationFrame(this.trace);
     this.sigma.kill();
   }
 
-  /** Lets the links of the path appear one after another, starting at the main person. */
-  private lightUp(path: GraphLink[], delay: number) {
-    const step = this.duration() === 0 ? 0 : Math.min(REVEAL_STEP_MS, REVEAL_MS / path.length);
-    const showNext = (next: number) => {
-      const link = path[next];
-      if (!link) {
-        return;
-      }
-      this.graph.mergeEdgeWithKey(linkKey(link), link.from, link.to, {
-        color: LINK_COLORS[link.kind],
-        size: 4,
-        opacity: 1,
-        depth: "topEdges",
-      });
-      if (step === 0) {
-        showNext(next + 1);
-      } else {
-        this.reveal = window.setTimeout(() => showNext(next + 1), step);
+  /** Lets the light run along the path without stopping. Without links to run along, the whole path is lit at once. */
+  private lightUp(links: number) {
+    const duration = this.duration() === 0 ? 0 : Math.min(TRACE_MAX_MS, links * TRACE_MS_PER_LINK);
+    const start = performance.now();
+    const step = () => {
+      const time = duration === 0 ? 1 : Math.min(1, (performance.now() - start) / duration);
+      // Starts and ends gently.
+      this.progress = time * time * (3 - 2 * time);
+      this.drawRings();
+      if (time < 1) {
+        this.trace = requestAnimationFrame(step);
       }
     };
-    if (delay === 0) {
-      showNext(0);
-    } else {
-      this.reveal = window.setTimeout(() => showNext(0), delay);
-    }
+    step();
   }
 
   /** People on the path stand out. */
   private dotSize(id: string, size: number) {
     const stands = this.around?.path?.target.id === id || this.around?.path?.people.some((person) => person.id === id);
-    return stands ? Math.max(size, PATH_DOT) : size;
+    return (stands ? Math.max(size, PATH_DOT) : size) * GLOW;
   }
 
   /** While all orbits are visible. */
@@ -243,15 +243,10 @@ export class Drawing {
 
   private drawRings() {
     const { width, height } = this.sigma.getDimensions();
-    const pixels = window.devicePixelRatio;
-    if (this.rings.width !== Math.round(width * pixels) || this.rings.height !== Math.round(height * pixels)) {
-      this.rings.width = Math.round(width * pixels);
-      this.rings.height = Math.round(height * pixels);
-      this.rings.style.width = `${width}px`;
-      this.rings.style.height = `${height}px`;
+    const context = prepare(this.rings, width, height);
+    if (!context) {
+      return;
     }
-    const context = this.rings.getContext("2d")!;
-    context.setTransform(pixels, 0, 0, pixels, 0, 0);
     context.clearRect(0, 0, width, height);
     if (this.graph.order === 0) {
       return;
@@ -260,11 +255,12 @@ export class Drawing {
     const centre = this.sigma.graphToViewport({ x: 0, y: 0 });
     const one = this.sigma.graphToViewport({ x: 1, y: 0 });
     const scale = Math.hypot(one.x - centre.x, one.y - centre.y);
+    context.lineWidth = 1;
     context.font = '12px "Segoe UI", system-ui, sans-serif';
     context.textAlign = "center";
     context.textBaseline = "middle";
     for (let orbit = 1; orbit <= DISTANT; orbit++) {
-      context.strokeStyle = `${ring(orbit).color}55`;
+      context.strokeStyle = `${ring(orbit).color}38`;
       context.setLineDash(orbit === DISTANT ? [4, 6] : []);
       context.beginPath();
       context.arc(centre.x, centre.y, ring(orbit).radius * scale, 0, 2 * Math.PI);
@@ -274,11 +270,62 @@ export class Drawing {
       const text = orbit === DISTANT ? `${DISTANT}+` : String(orbit);
       // Between this orbit and the next one, where nobody stands.
       const y = centre.y - (ring(orbit).radius + 50) * scale;
-      const textWidth = context.measureText(text).width + 12;
-      context.fillStyle = "#0a0f1ce6";
-      context.fillRect(centre.x - textWidth / 2, y - 9, textWidth, 18);
       context.fillStyle = ring(orbit).color;
       context.fillText(text, centre.x, y);
     }
+    for (const line of traced(this.pathOnScreen(), this.progress)) {
+      drawLight(context, line);
+    }
   }
+
+  /** The lines of the path in pixels, ending just before the stars. */
+  private pathOnScreen(): PathLine[] {
+    const lines: PathLine[] = [];
+    for (const { from, to, kind } of this.around?.path?.links ?? []) {
+      const one = this.starOnScreen(from);
+      const other = this.starOnScreen(to);
+      const distance = Math.hypot(other.x - one.x, other.y - one.y);
+      if (distance === 0) {
+        continue;
+      }
+      const at = (pixels: number) => ({
+        x: one.x + ((other.x - one.x) * pixels) / distance,
+        y: one.y + ((other.y - one.y) * pixels) / distance,
+      });
+      lines.push({
+        // Stars can stand close together. There must still be a line between them.
+        from: at(Math.min(one.radius, distance / 4)),
+        to: at(distance - Math.min(other.radius, distance / 4)),
+        kind,
+      });
+    }
+    return lines;
+  }
+
+  private starOnScreen(id: string) {
+    const { x, y, size } = this.graph.getNodeAttributes(id);
+    return { ...this.sigma.graphToViewport({ x, y }), radius: this.sigma.scaleSize(size) / GLOW + STAR_GAP };
+  }
+
+  private paintSky() {
+    const { width, height } = this.sigma.getDimensions();
+    const context = prepare(this.sky, width, height);
+    if (context) {
+      drawSky(context, width, height);
+    }
+  }
+}
+
+/** Gives a canvas the size of the window, sharp on every screen. */
+function prepare(canvas: HTMLCanvasElement, width: number, height: number) {
+  const pixels = window.devicePixelRatio;
+  if (canvas.width !== Math.round(width * pixels) || canvas.height !== Math.round(height * pixels)) {
+    canvas.width = Math.round(width * pixels);
+    canvas.height = Math.round(height * pixels);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+  }
+  const context = canvas.getContext("2d");
+  context?.setTransform(pixels, 0, 0, pixels, 0, 0);
+  return context;
 }

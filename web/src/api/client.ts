@@ -3,6 +3,7 @@ import type { components, paths } from "./schema";
 
 export type PeoplePage = components["schemas"]["PeoplePage"];
 export type GraphAround = components["schemas"]["GraphAround"];
+export type LinkKind = components["schemas"]["LinkKind"];
 export type GraphLink = components["schemas"]["GraphLink"];
 export type PathToTarget = components["schemas"]["PathToTarget"];
 export type GraphPerson = components["schemas"]["GraphPerson"];

@@ -7,6 +7,9 @@ import { useMainPersonId } from "./mainPerson";
 import { PathDetails } from "./PathDetails";
 import { PersonSearch } from "./people/PersonSearch";
 
+/** Set in the browser when paths should light up all at once. */
+const PATH_AT_ONCE = "handshakes.pathAtOnce";
+
 export function App() {
   const { id: mainPersonId, choose, confirm, forget } = useMainPersonId();
   const [handshakesOnly, setHandshakesOnly] = useState(false);
@@ -15,6 +18,7 @@ export function App() {
   const [graph, setGraph] = useState<GraphAround>();
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<GraphPerson>();
+  const [gradually, setGradually] = useState(() => window.localStorage.getItem(PATH_AT_ONCE) === null);
   const targetPersonId = selected?.id;
 
   useEffect(() => {
@@ -91,6 +95,18 @@ export function App() {
                 />
                 Show uncharted people
               </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={gradually}
+                  onChange={(event) => {
+                    setGradually(event.target.checked);
+                    if (event.target.checked) window.localStorage.removeItem(PATH_AT_ONCE);
+                    else window.localStorage.setItem(PATH_AT_ONCE, "true");
+                  }}
+                />
+                Light up paths gradually
+              </label>
               <p className="legend">
                 <span className="handshake">Handshake</span>
                 {!handshakesOnly && <span className="met">Met</span>}
@@ -100,7 +116,7 @@ export function App() {
           </>
         )}
       </aside>
-      {graph?.main && <GraphCanvas graph={graph} onSelect={setSelected} />}
+      {graph?.main && <GraphCanvas graph={graph} gradually={gradually} onSelect={setSelected} />}
     </div>
   );
 }

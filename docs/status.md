@@ -11,7 +11,7 @@ Where the project stands right now.
 - Step 1: the drawing trial. On the owner's computer, sigma.js 4.1.4 drew 10,000 people and 50,000 links at about 100 frames per second
 - Step 2: the thin working app, with a database, made-up people, an API and a page that lists them
 - Step 3: the graph. People on orbits around a main person that can be changed, the "handshakes only" switch, limits on crowded orbits, and uncharted people
-- Step 4: search by part of a name, and the shortest known path that lights up
+- Step 4: search by part of a name, and the shortest known path that lights up. The graph looks like a night sky
 
 ## In progress
 

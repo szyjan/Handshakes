@@ -4,11 +4,13 @@ import { Drawing } from "./drawing";
 
 interface Props {
   graph: GraphAround;
+  /** Whether a path lights up from the first person to the last, or all at once. */
+  gradually: boolean;
   /** Must stay the same function, or the drawing starts again. */
   onSelect: (person: GraphPerson | undefined) => void;
 }
 
-export function GraphCanvas({ graph, onSelect }: Props) {
+export function GraphCanvas({ graph, gradually, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const drawing = useRef<Drawing>(undefined);
   const [failed, setFailed] = useState(false);
@@ -26,7 +28,7 @@ export function GraphCanvas({ graph, onSelect }: Props) {
     };
   }, [onSelect]);
 
-  useEffect(() => drawing.current?.show(graph), [graph, onSelect]);
+  useEffect(() => drawing.current?.show(graph, gradually), [graph, gradually, onSelect]);
 
   return (
     <div className="graph">

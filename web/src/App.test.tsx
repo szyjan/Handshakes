@@ -5,8 +5,8 @@ import { App } from "./App";
 
 // The test browser has no WebGL, so the drawing is replaced by a list of the names it would draw.
 vi.mock("./graph/GraphCanvas", () => ({
-  GraphCanvas: ({ graph, onSelect }: { graph: GraphAround; onSelect: (person: { id: string; name: string }) => void }) => (
-    <div data-testid="graph">
+  GraphCanvas: ({ graph, gradually, onSelect }: { graph: GraphAround; gradually: boolean; onSelect: (person: { id: string; name: string }) => void }) => (
+    <div data-testid="graph" data-gradually={gradually}>
       {[...graph.orbits.flatMap((orbit) => orbit.people), ...graph.uncharted.people].map((person) => (
         <button key={person.id} onClick={() => onSelect(person)}>
           {person.name}
@@ -108,6 +108,23 @@ test("shows the path to a person found by search, and clears it", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
   await vi.waitFor(() => expect(lastRequest().has("targetPersonId")).toBe(false));
   expect(screen.queryByRole("region", { name: "Selected person" })).toBeNull();
+});
+
+test("remembers whether paths light up gradually", async () => {
+  render(<App />);
+  const name = "Light up paths gradually";
+  fireEvent.click(await screen.findByRole("checkbox", { name, checked: true }));
+  cleanup();
+
+  render(<App />);
+  const checkbox = await screen.findByRole("checkbox", { name, checked: false });
+  expect(screen.getByTestId("graph").dataset.gradually).toBe("false");
+  fireEvent.click(checkbox);
+  expect(screen.getByTestId("graph").dataset.gradually).toBe("true");
+  cleanup();
+
+  render(<App />);
+  await screen.findByRole("checkbox", { name, checked: true });
 });
 
 test("says so when no path is known", async () => {
