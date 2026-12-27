@@ -13,10 +13,11 @@ Read `docs/overview.md` and `docs/decisions.md` first, then the files you were g
 Look for:
 - a mismatch with the stated problem, or a simpler option that solves it
 - assumptions nobody has checked
-- what fails first: bad input, lost connections, growth in data, two users acting at once
-- security and privacy, above all who can see or change which data
+- what fails first: bad input, lost connections, two users acting at once
 - the cost to build, run, learn and later replace it
 - conflicts with earlier decisions
+
+The `security-reviewer` and `performance-reviewer` agents cover security and speed in depth. Mention those only when they change your verdict.
 
 Check claims about libraries, versions or services on the web when they affect the verdict, and cite the page. Never put project details or personal data in a search.
 
