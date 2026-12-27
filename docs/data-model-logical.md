@@ -97,7 +97,27 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 These can be added later without changing what is stored today:
 
-- the date or place of a handshake
+- the date an event happened, see [the graph through time](#idea-the-graph-through-time)
+- the place of a handshake
 - several names for one person and "famous" labels
 - accounts, passwords and rules on who can see or change what
 - a history of every change
+
+## Idea: the graph through time
+
+This is for a later version. It would answer two different questions:
+
+- **What was true?** Were these two people connected in 2015?
+- **What did we know?** On 1 March, did we already have evidence for that?
+
+| Needed | Today |
+| :- | :- |
+| When the evidence was added to the app | Already stored for every evidence item |
+| When the event happened, possibly only a year or a range | Not stored |
+| Earlier versions of changed or deleted links and evidence | Not stored, and they cannot be recovered later |
+
+Points to settle when we build it:
+
+- An article's publication date is not the date of the event it describes.
+- Evidence shows that two people met on a date. We need a rule for whether they count as connected from then on.
+- Evidence without an event date can support a link, but cannot place it in time.

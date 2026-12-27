@@ -38,6 +38,12 @@ Done when the owner can:
 - open a link and see its evidence
 - restart the app, including its container, and find everything still there
 
+## Ideas for later
+
+Not planned yet, but the design should not block them.
+
+- **The graph through time.** Check whether two people were connected at a given time, based on evidence. Each evidence item would have two dates: when the event happened, and when the evidence was added to the app. That separates what was true from what we knew, and when. The effect on the data is described in the [logical data model](data-model-logical.md#idea-the-graph-through-time).
+
 ## Assumptions
 
 Proposed to the owner and not objected to. Cheap to change until they are built.
