@@ -1,2 +1,6 @@
 * text=auto
 *.cmd text eol=crlf
+
+# The build writes these files with Linux line endings on every system.
+web/api/handshakes.json text eol=lf
+web/src/api/schema.d.ts text eol=lf
