@@ -46,6 +46,8 @@ Separately, on any system:
 - After changing the API: `dotnet build` writes `web/api/handshakes.json`, then `npm run api-types` in `web/` updates the frontend's types. Commit both files.
 - After changing the database classes: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Handshakes.Api --output-dir Data/Migrations`. The setting `Handshakes__DataFolder` must be set to any folder. Never edit a migration that is on `main`.
 
+After changing a shader (`web/src/graph/star.ts`), look at the page on Windows with a real graphics card before merging. The tests do not run shaders, and Windows can refuse one that works elsewhere.
+
 Settings that belong to one computer, such as tool paths, go in `local-env.cmd`, which git ignores and both commands load.
 
 ## Rules

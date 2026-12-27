@@ -24,7 +24,9 @@ vec4 layer_star(vec4 v_starColor) {
   float edge = ${(1 / GLOW).toFixed(3)};
 #ifdef PICKING_MODE
   // Only the star itself reacts to the mouse, and not its glow, which can reach over a neighbour.
-  if (d > edge + 2.0 * context.pixelToUV) discard;
+  // Sigma drops points this far outside right after the layers. Using "discard" here instead
+  // makes Direct3D on Windows fail, and then nothing is drawn at all.
+  if (d > edge + 2.0 * context.pixelToUV) context.sdf = 1000.0;
 #endif
   float body = 1.0 - smoothstep(edge * 0.55, edge, d);
   float glow = 0.5 * pow(max(0.0, 1.0 - d), 1.6);
