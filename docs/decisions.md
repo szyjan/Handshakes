@@ -4,7 +4,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 
 ## D12: Pictures are in the database (2026-12-27)
 
-- Status: proposed, waiting for the owner
+- Status: accepted
 - Problem: D8 planned a folder of photos beside the database. Files and rows can then stop matching, for example after a crash halfway through a change or a restore.
 - Decision: keep small JPEG copies of pictures in a table of the SQLite database.
 - Why: adding, deleting, merging, backing up and restoring stay one transaction. Backups needed no new format.
