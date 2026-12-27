@@ -169,7 +169,7 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 
 ## Checking input safely
 
-- **Prefer a real parser to a pattern.** Dates go through `DateOnly.TryParseExact`, IDs through `Guid.TryParseExact` and web addresses through `Uri.TryCreate`. Only `http` and `https` addresses are accepted.
+- **Prefer a real parser to a pattern.** Dates go through `DateOnly.TryParseExact`, IDs through `Guid.TryParseExact` with a length check, because it ignores spaces and line breaks around the ID, and web addresses through `Uri.TryCreate`. Only `http` and `https` addresses are accepted.
 - **If a regular expression is needed, it must match the whole value.** Use `\A` and `\z` in C#. Do not use `$` or `\Z`, because both accept a line break at the end. In TypeScript, use `^` and `$` without the `m` flag. Use `[0-9]` instead of `\d`, which in C# also accepts digits from other scripts. In C#, set a time limit or use `RegexOptions.NonBacktracking`.
 - **Patterns are not the protection against injection.** SQL always gets its values as parameters, never by joining text. The frontend shows stored text as text, never as HTML.
 - **Tests** try each check with a line break at the start and end, extra text on both sides, a zero character and an SQL fragment.

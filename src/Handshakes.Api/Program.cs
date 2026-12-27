@@ -1,8 +1,10 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Handshakes.Api;
 using Handshakes.Api.Data;
 using Handshakes.Api.Features;
+using Handshakes.Api.Graph;
 using Handshakes.Api.Sample;
 using Microsoft.Extensions.Options;
 
@@ -14,6 +16,7 @@ builder.Services.AddOptions<HandshakesOptions>()
         "Set Handshakes:DataFolder to the folder that holds the database. The start command does this for you.");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHandshakesDb();
+builder.Services.AddSingleton<GraphStore>();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 // During development, a value that cannot be read would otherwise be reported as a fault in the app (500 instead of 400).
@@ -25,7 +28,10 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }));
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+{
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+});
 
 var app = builder.Build();
 
@@ -46,6 +52,7 @@ app.UseStatusCodePages();
 app.UseDefaultFiles();
 app.UseStaticFiles(pageFiles);
 app.MapPeople();
+app.MapGraph();
 app.Map("/api/{**rest}", () => TypedResults.NotFound()).ExcludeFromDescription();
 app.MapFallbackToFile("index.html", pageFiles);
 
@@ -60,6 +67,8 @@ if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
             scope.ServiceProvider.GetRequiredService<HandshakesDb>(),
             scope.ServiceProvider.GetRequiredService<TimeProvider>());
     }
+
+    await app.Services.GetRequiredService<GraphStore>().LoadAsync();
 }
 
 app.Run();

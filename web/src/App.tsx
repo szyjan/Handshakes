@@ -1,78 +1,148 @@
 import { useEffect, useState } from "react";
-import { listPeople, type PeoplePage } from "./api/client";
-
-const PAGE_SIZE = 50;
-const number = new Intl.NumberFormat("en");
-
-type State = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; page: PeoplePage };
+import { getGraph, type GraphAround, type GraphPerson } from "./api/client";
+import { number } from "./format";
+import { GraphCanvas } from "./graph/GraphCanvas";
+import { DISTANT, ring, UNCHARTED } from "./graph/layout";
+import { useMainPersonId } from "./mainPerson";
+import { PeopleList } from "./people/PeopleList";
 
 export function App() {
-  const [offset, setOffset] = useState(0);
+  const { id: mainPersonId, choose, confirm, forget } = useMainPersonId();
+  const [handshakesOnly, setHandshakesOnly] = useState(false);
+  const [showUncharted, setShowUncharted] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [graph, setGraph] = useState<GraphAround>();
+  const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState<GraphPerson>();
+  const [listOpen, setListOpen] = useState(false);
 
   useEffect(() => {
     const abort = new AbortController();
-    listPeople(offset, PAGE_SIZE, abort.signal).then(
-      (page) => {
-        if (!abort.signal.aborted) setState({ kind: "ready", page });
+    getGraph({ mainPersonId, handshakesOnly, showUncharted }, abort.signal).then(
+      (answer) => {
+        if (abort.signal.aborted) return;
+        if (answer === "unknown") {
+          forget();
+          return;
+        }
+        setGraph(answer);
+        setFailed(false);
+        if (answer.main) confirm(answer.main.id);
       },
       () => {
-        if (!abort.signal.aborted) setState({ kind: "failed" });
+        if (!abort.signal.aborted) setFailed(true);
       },
     );
     return () => abort.abort();
-  }, [offset, attempt]);
+  }, [mainPersonId, handshakesOnly, showUncharted, attempt, confirm, forget]);
+
+  const makeMain = (person: GraphPerson) => {
+    choose(person.id);
+    setSelected(undefined);
+  };
 
   return (
-    <main>
-      <h1>Handshakes</h1>
-      {state.kind === "loading" && <p>Loading people…</p>}
-      {state.kind === "failed" && (
-        <div role="alert">
-          <p>The people could not be loaded. Check that the app is still running, then try again.</p>
-          <button onClick={() => setAttempt(attempt + 1)}>Try again</button>
-        </div>
-      )}
-      {state.kind === "ready" && <People page={state.page} offset={offset} onMove={setOffset} />}
-    </main>
+    <div className="app">
+      <aside>
+        <h1>Handshakes</h1>
+        {!graph && !failed && <p>Loading the graph…</p>}
+        {failed && (
+          <div role="alert">
+            <p>The graph could not be loaded. Check that the app is still running, then try again.</p>
+            <button onClick={() => setAttempt(attempt + 1)}>Try again</button>
+          </div>
+        )}
+        {graph && !graph.main && <p>There is nobody in this graph yet.</p>}
+        {graph?.main && (
+          <>
+            <section aria-label="Main person">
+              <h2>Main person</h2>
+              <p className="person">{graph.main.name}</p>
+            </section>
+            {selected && selected.id !== graph.main.id && (
+              <section aria-label="Selected person">
+                <h2>Selected person</h2>
+                <p className="person">{selected.name}</p>
+                <button onClick={() => makeMain(selected)}>Make main person</button>
+              </section>
+            )}
+            <section>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={handshakesOnly}
+                  onChange={(event) => setHandshakesOnly(event.target.checked)}
+                />
+                Handshakes only
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showUncharted}
+                  onChange={(event) => setShowUncharted(event.target.checked)}
+                />
+                Show uncharted people
+              </label>
+              <p className="legend">
+                <span className="handshake">Handshake</span>
+                {!handshakesOnly && <span className="met">Met</span>}
+              </p>
+            </section>
+            <Orbits graph={graph} />
+            <section>
+              <button aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
+                {listOpen ? "Hide the list of people" : "Choose from a list"}
+              </button>
+              {listOpen && <PeopleList onSelect={setSelected} />}
+            </section>
+          </>
+        )}
+      </aside>
+      {graph?.main && <GraphCanvas graph={graph} selectedId={selected?.id} onSelect={setSelected} />}
+    </div>
   );
 }
 
-function People({ page, offset, onMove }: { page: PeoplePage; offset: number; onMove: (offset: number) => void }) {
-  if (page.total === 0) {
-    return <p>There is nobody in this graph yet.</p>;
-  }
-
+function Orbits({ graph }: { graph: GraphAround }) {
+  const rows = [
+    ...graph.orbits.map(({ distance, total, people }) => ({
+      place: distance,
+      name: distance === DISTANT ? "Distant orbit, 7+" : `Orbit ${distance}`,
+      total,
+      shown: people.length,
+    })),
+    {
+      place: UNCHARTED,
+      name: "Uncharted",
+      total: graph.uncharted.total,
+      shown: graph.uncharted.people.length,
+    },
+  ];
   return (
-    <>
-      <p>
-        {number.format(offset + 1)} to {number.format(offset + page.people.length)} of {number.format(page.total)} people
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Links</th>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Orbit</th>
+          <th scope="col">People</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ place, name, total, shown }) => (
+          <tr key={place}>
+            <th scope="row">
+              <span className="dot" style={{ background: ring(place).color }} />
+              {name}
+            </th>
+            <td>
+              {shown === total
+                ? number(total)
+                : shown === 0
+                  ? `${number(total)}, hidden`
+                  : `showing ${number(shown)} of ${number(total)}`}
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {page.people.map((person) => (
-            <tr key={person.id}>
-              <td>{person.name}</td>
-              <td>{person.linkCount}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <nav aria-label="Pages">
-        <button disabled={offset === 0} onClick={() => onMove(Math.max(0, offset - PAGE_SIZE))}>
-          Previous
-        </button>
-        <button disabled={offset + PAGE_SIZE >= page.total} onClick={() => onMove(offset + PAGE_SIZE)}>
-          Next
-        </button>
-      </nav>
-    </>
+        ))}
+      </tbody>
+    </table>
   );
 }

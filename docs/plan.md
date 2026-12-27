@@ -24,6 +24,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Orbit calculation, changing the main person and the "handshakes only" switch.
 - A limit on how many people each orbit draws, with a "showing X of Y" count. The uncharted count, and a switch that shows a limited number of uncharted people as faint dots.
+- **Result:** an orbit draws at most 100, 150, 200 or 250 people for orbits 1 to 4, and 300 further out, because inner orbits are shorter. At most 100 uncharted people are drawn. Dots shrink when the window is small or an orbit is full, so that they stay apart.
 - **Check:** small hand-made graphs give the expected orbits, including 6, 7 and no path. A crowded sample stays readable.
 
 ### 4. Search and lit path
@@ -81,6 +82,6 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Only people and links are stored. Orbits and paths are calculated in memory.
 - The frontend sends the main person and the switch with each request, so two browser tabs do not affect each other.
-- The backend may keep the latest results in memory, labelled with the main person, the switch and a graph version number. Any change to people or links raises the version, so old results are never reused.
+- Orbits are calculated again for every request, because this takes only a few milliseconds. If that becomes too slow, the backend may keep the latest results in memory, labelled with the main person, the switch and a graph version number that every change raises.
 - When several paths are equally short, the app picks the one with the most handshakes, then compares IDs in order from the main person, and says that others exist.
 - The database is written first. The copy in memory changes only after that succeeds.

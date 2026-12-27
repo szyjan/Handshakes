@@ -14,10 +14,109 @@ body {
   margin: 0;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+.app {
+  display: grid;
+  grid-template-columns: 24rem minmax(0, 1fr);
+  height: 100vh;
+}
+
+aside {
+  overflow-y: auto;
+  padding: 1.25rem;
+  border-right: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+section {
+  margin: 1rem 0;
+}
+
+.person {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+label {
+  display: block;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  margin-right: 0.5rem;
+  accent-color: var(--accent);
+}
+
+.legend {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.5rem 0 0;
+  color: var(--quiet);
+}
+
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 0.5rem;
+  border-top: 2px solid var(--link);
+  vertical-align: middle;
+}
+
+.handshake {
+  --link: #ffd166;
+}
+
+.met {
+  --link: #5cc8ff;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+}
+
+.graph {
+  position: relative;
+  min-height: 0;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+}
+
+.graph [role="alert"] {
+  position: absolute;
+  inset: 0;
+  padding: 2rem;
+}
+
+@media (max-width: 45rem) {
+  .app {
+    grid-template-columns: none;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  aside {
+    order: 1;
+    border-top: 1px solid var(--line);
+    border-right: 0;
+  }
 }
 
 table {
@@ -35,6 +134,11 @@ th,
 td {
   padding: 0.4rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+tbody th {
+  color: inherit;
+  font-weight: inherit;
 }
 
 th:last-child,
@@ -57,6 +161,17 @@ button {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+button.name {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+button.name:hover {
+  text-decoration: underline;
 }
 
 button:disabled {

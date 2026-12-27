@@ -58,10 +58,141 @@
           }
         }
       }
+    },
+    "/api/graph": {
+      "get": {
+        "tags": [
+          "GraphEndpoints"
+        ],
+        "operationId": "GetGraph",
+        "parameters": [
+          {
+            "name": "mainPersonId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "handshakesOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "showUncharted",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphAround"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "GraphAround": {
+        "required": [
+          "main",
+          "orbits",
+          "links",
+          "uncharted"
+        ],
+        "type": "object",
+        "properties": {
+          "main": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GraphPerson"
+              }
+            ]
+          },
+          "orbits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Orbit"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphLink"
+            }
+          },
+          "uncharted": {
+            "$ref": "#/components/schemas/UnchartedPeople"
+          }
+        }
+      },
+      "GraphLink": {
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          }
+        }
+      },
+      "GraphPerson": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -103,6 +234,36 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "LinkKind": {
+        "enum": [
+          "handshake",
+          "met"
+        ]
+      },
+      "Orbit": {
+        "required": [
+          "distance",
+          "total",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "distance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphPerson"
             }
           }
         }
@@ -153,12 +314,34 @@
             "format": "int32"
           }
         }
+      },
+      "UnchartedPeople": {
+        "required": [
+          "total",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphPerson"
+            }
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "PeopleEndpoints"
+    },
+    {
+      "name": "GraphEndpoints"
     }
   ]
 }

@@ -2,6 +2,8 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 export type PeoplePage = components["schemas"]["PeoplePage"];
+export type GraphAround = components["schemas"]["GraphAround"];
+export type GraphPerson = components["schemas"]["GraphPerson"];
 
 const client = createClient<paths>({
   baseUrl: window.location.origin,
@@ -15,4 +17,24 @@ export async function listPeople(offset: number, limit: number, signal: AbortSig
     throw new Error(`The server answered with status ${response.status}.`);
   }
   return data;
+}
+
+export interface GraphQuery {
+  /** Without it, the server chooses the main person. */
+  mainPersonId?: string;
+  handshakesOnly: boolean;
+  showUncharted: boolean;
+}
+
+/** The graph around the main person, or "unknown" if there is no person with that ID. */
+export async function getGraph(query: GraphQuery, signal: AbortSignal): Promise<GraphAround | "unknown"> {
+  const { data, response } = await client.GET("/api/graph", { params: { query }, signal });
+  if (data) {
+    return data;
+  }
+  // 400 means that the ID is damaged, for example in an address that was cut off.
+  if (query.mainPersonId !== undefined && (response.status === 404 || response.status === 400)) {
+    return "unknown";
+  }
+  throw new Error(`The server answered with status ${response.status}.`);
 }
