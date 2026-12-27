@@ -9,6 +9,7 @@ import { useMainPersonId } from "./mainPerson";
 import { PathDetails } from "./PathDetails";
 import { AddPerson } from "./people/AddPerson";
 import { EditPerson } from "./people/EditPerson";
+import { MergePeople } from "./people/MergePeople";
 import { Photo } from "./people/Photo";
 import { PersonSearch } from "./people/PersonSearch";
 
@@ -16,6 +17,7 @@ import { PersonSearch } from "./people/PersonSearch";
 type Panel =
   | { kind: "add"; linkTo: Named | undefined }
   | { kind: "edit"; id: string }
+  | { kind: "merge"; person: Named }
   | { kind: "backups" }
   /** With the person whose links were being edited, to go back to them. */
   | { kind: "evidence"; one: Named; other: Named; editing?: string };
@@ -105,7 +107,21 @@ export function App() {
               refresh();
             }}
             onOpenLink={(one, other) => setPanel({ kind: "evidence", one, other, editing: one.id })}
+            onMerge={(person) => setPanel({ kind: "merge", person })}
             onClose={() => setPanel(undefined)}
+          />
+        )}
+        {panel?.kind === "merge" && (
+          <MergePeople
+            person={panel.person}
+            onMerged={(kept, removedId) => {
+              // Otherwise the server would choose another main person, because the old one does not exist any more.
+              if (removedId === graph?.main?.id) makeMain(kept);
+              else if (kept.id !== graph?.main?.id) setSelected(kept);
+              setPanel({ kind: "edit", id: kept.id });
+              refresh();
+            }}
+            onClose={() => setPanel({ kind: "edit", id: panel.person.id })}
           />
         )}
         {panel?.kind === "evidence" && (

@@ -30,10 +30,12 @@ interface Props {
   onDeleted: () => void;
   /** Called with this person and another one, to show the evidence for their link. */
   onOpenLink: (one: Named, other: Named) => void;
+  /** Called with this person, to merge them with another entry. */
+  onMerge: (person: Named) => void;
   onClose: () => void;
 }
 
-export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onClose }: Props) {
+export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onClose }: Props) {
   const [person, setPerson] = useState<PersonDetails>();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -153,6 +155,16 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onClose }: Pr
         unsaved={unsaved}
         onOpen={(other) => onOpenLink(person, other)}
       />
+
+      <h2>Duplicate</h2>
+      <p className="quiet">Is this person in the graph twice?</p>
+      <button
+        disabled={busy || unsaved}
+        title={unsaved ? "Save the name and description first" : undefined}
+        onClick={() => onMerge({ id, name: person.name })}
+      >
+        Merge with another entry
+      </button>
 
       {asking ? (
         <div role="group" aria-label="Confirm deleting">

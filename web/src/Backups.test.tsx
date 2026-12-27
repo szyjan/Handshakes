@@ -64,6 +64,22 @@ test("asks before restoring, and says what will change", async () => {
   expect(onRestored).toHaveBeenCalledOnce();
 });
 
+test("deletes all backups made before a merge, after one question", async () => {
+  const before = (fileName: string, added = false) =>
+    ({ ...list.backups[0]!, fileName, added, reason: "beforeMerge" }) as const;
+  list.backups.push(before("one.zip"), before("two.zip"), before("elsewhere.zip", true));
+  show();
+  await press("Delete all 2 made before a merge");
+  screen.getByText(/^Delete the 2 backups made before a merge \(4 MB\)\? You can then no longer undo those merges/);
+  await press("Keep");
+  expect(requests).toEqual([]);
+
+  await press("Delete all 2 made before a merge");
+  await press("Delete");
+  await screen.findByText("2 backups deleted.");
+  expect(requests).toEqual(["/api/backups/one.zip", "/api/backups/two.zip"]);
+});
+
 test("says why a backup is refused", async () => {
   const onRestored = vi.fn();
   refusal = Response.json({ detail: "The file may be damaged." }, { status: 400 });

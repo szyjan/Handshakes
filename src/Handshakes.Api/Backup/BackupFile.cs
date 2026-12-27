@@ -7,7 +7,7 @@ using Handshakes.Api.Features;
 
 namespace Handshakes.Api.Backup;
 
-public enum BackupReason { Manual, BeforeRestore, BeforeUpgrade }
+public enum BackupReason { Manual, BeforeRestore, BeforeUpgrade, BeforeMerge }
 
 /// <summary>What backup.json inside a backup says about it.</summary>
 /// <param name="Format">Goes up when the content of the zip file changes, so that an older app can say it is too old.</param>

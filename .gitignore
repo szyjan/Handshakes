@@ -27,3 +27,16 @@ local-env.cmd
 
 # Material prepared for reviewers
 .review/
+
+# Contacts exported from LinkedIn and Facebook
+Connections*.csv
+Connections*.xlsx
+your_friends*.json
+your_friends*.html
+Basic_LinkedInDataExport*
+Complete_LinkedInDataExport*
+facebook-*.zip
+facebook-*/
+
+# Left by the TypeScript compiler
+*.tsbuildinfo

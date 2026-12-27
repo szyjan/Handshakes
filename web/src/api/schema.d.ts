@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{id}/merge/{otherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PreviewMerge"];
+        put?: never;
+        post: operations["MergePeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people/{id}/photo": {
         parameters: {
             query?: never;
@@ -235,7 +251,7 @@ export interface components {
             backups: components["schemas"]["BackupSummary"][];
         };
         /** @enum {unknown} */
-        BackupReason: "manual" | "beforeRestore" | "beforeUpgrade" | null;
+        BackupReason: "manual" | "beforeRestore" | "beforeUpgrade" | "beforeMerge" | null;
         BackupSummary: {
             fileName: string;
             /** Format: int64 */
@@ -322,6 +338,30 @@ export interface components {
         };
         /** @enum {unknown} */
         LinkKind: "handshake" | "met";
+        MergePerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: null | string;
+            /** Format: uuid */
+            photoId: null | string;
+            /** Format: int32 */
+            links: number;
+        };
+        MergePreview: {
+            kept: components["schemas"]["MergePerson"];
+            removed: components["schemas"]["MergePerson"];
+            /** Format: int32 */
+            movedLinks: number;
+            shared: components["schemas"]["SharedPerson"][];
+            between: null | components["schemas"]["LinkDetails"];
+            version: string;
+        };
+        MergeRequest: {
+            name: string;
+            description: null | string;
+            version: string;
+        };
         NewEvidence: {
             type: components["schemas"]["EvidenceType"];
             facts: components["schemas"]["EvidenceFacts"];
@@ -383,6 +423,14 @@ export interface components {
             description: null | string;
             /** Format: int32 */
             linkCount: number;
+        };
+        SharedPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            keptKind: components["schemas"]["LinkKind"];
+            removedKind: components["schemas"]["LinkKind"];
+            kind: components["schemas"]["LinkKind"];
         };
         /** Format: binary */
         Stream: string;
@@ -694,6 +742,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PreviewMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MergePeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphPerson"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
             };
             /** @description Not Found */
             404: {

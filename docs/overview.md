@@ -21,7 +21,7 @@ Included:
 - Importing people and links from a spreadsheet file (CSV, a plain-text table), with a preview that flags possible duplicates. Importing the same file again does not create copies.
 - Merging two entries that turn out to be the same person.
 - A "handshakes only" switch that hides "met" links and recalculates orbits, paths and uncharted people.
-- Backups of everything, made by hand or by the app itself before a restore or an upgrade, that can be put back.
+- Backups of everything, made by hand or by the app itself before a restore, an upgrade or a merge, that can be put back.
 - Made-up sample data.
 - Notes, quotes, photos and news articles with a preview on each link, each with an optional date of the event.
 - Running in the browser from the owner's computer, and also as a container (the app packed with everything it needs to run) through Rancher.

@@ -131,14 +131,21 @@ public static class EvidenceEndpoints
             return TypedResults.NotFound();
         }
 
-        var found = await db.Evidence.AsNoTracking().Where(e => e.LinkId == link.Id)
+        return TypedResults.Ok(new LinkDetails(link.Kind, await EvidenceOfAsync(db, link.Id, cancel)));
+    }
+
+    /// <summary>The evidence of a link. The newest events come first, and items without a date last.</summary>
+    public static async Task<IReadOnlyList<EvidenceItem>> EvidenceOfAsync(HandshakesDb db, Guid linkId, CancellationToken cancel)
+    {
+        var found = await db.Evidence.AsNoTracking().Where(e => e.LinkId == linkId)
             .Select(e => new { Item = e, PictureId = db.Pictures.Where(p => p.EvidenceId == e.Id).Select(p => (Guid?)p.Id).FirstOrDefault() })
             .ToListAsync(cancel);
-        return TypedResults.Ok(new LinkDetails(
-            link.Kind,
-            [.. found.OrderByDescending(e => e.Item.EventDate, StringComparer.Ordinal).ThenByDescending(e => e.Item.CreatedAt)
+        return
+        [
+            .. found.OrderByDescending(e => e.Item.EventDate, StringComparer.Ordinal).ThenByDescending(e => e.Item.CreatedAt)
                 .ThenBy(e => e.Item.Id)
-                .Select(e => new EvidenceItem(e.Item.Id, e.Item.Type, FactsOf(e.Item), e.PictureId, e.Item.CreatedAt))]));
+                .Select(e => new EvidenceItem(e.Item.Id, e.Item.Type, FactsOf(e.Item), e.PictureId, e.Item.CreatedAt)),
+        ];
     }
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem>> AddAsync(

@@ -15,6 +15,7 @@ const REASONS = {
   manual: "made by hand",
   beforeRestore: "made before a restore",
   beforeUpgrade: "made before an upgrade",
+  beforeMerge: "made before a merge",
 };
 
 interface Props {
@@ -27,7 +28,8 @@ interface Props {
 export function Backups({ onRestored, onClose }: Props) {
   const [list, setList] = useState<BackupList>();
   const [chosen, setChosen] = useState<BackupSummary>();
-  const [deleting, setDeleting] = useState<BackupSummary>();
+  /** The backups that the owner is asked about, one or several. */
+  const [deleting, setDeleting] = useState<BackupSummary[]>();
   const [done, setDone] = useState<string>();
   const { busy, problem, save } = useSaving();
 
@@ -42,6 +44,9 @@ export function Backups({ onRestored, onClose }: Props) {
       await load();
     });
 
+  // Not the ones from elsewhere, because those were added on purpose.
+  const beforeMerges = (list?.backups ?? []).filter((backup) => backup.reason === "beforeMerge" && !backup.added);
+
   const remove = (backup: BackupSummary) => (
     <button
       aria-label={`Delete ${backup.fileName}`}
@@ -49,7 +54,7 @@ export function Backups({ onRestored, onClose }: Props) {
       onClick={() => {
         setDone(undefined);
         setChosen(undefined);
-        setDeleting(backup);
+        setDeleting([backup]);
       }}
     >
       Delete
@@ -107,7 +112,12 @@ export function Backups({ onRestored, onClose }: Props) {
 
       {deleting && (
         <div role="group" aria-label="Confirm deleting" className="question">
-          <p>Delete the backup {deleting.createdAt ? `of ${moment(deleting.createdAt)}` : deleting.fileName}? You cannot undo this.</p>
+          <p>
+            {deleting.length > 1
+              ? `Delete the ${number(deleting.length)} backups made before a merge (${size(deleting)})? You can then no longer undo those merges.`
+              : `Delete the backup ${deleting[0]!.createdAt ? `of ${moment(deleting[0]!.createdAt)}` : deleting[0]!.fileName}?`}{" "}
+            You cannot undo this.
+          </p>
           <div className="buttons">
             <button
               className="danger"
@@ -115,8 +125,14 @@ export function Backups({ onRestored, onClose }: Props) {
               onClick={() =>
                 void run(async () => {
                   setDeleting(undefined);
-                  await deleteBackup(deleting.fileName);
-                  return "Backup deleted.";
+                  try {
+                    for (const backup of deleting) await deleteBackup(backup.fileName);
+                  } catch (error) {
+                    // Some may be gone already, and the list must not keep showing them.
+                    await load();
+                    throw error;
+                  }
+                  return deleting.length > 1 ? `${number(deleting.length)} backups deleted.` : "Backup deleted.";
                 })
               }
             >
@@ -132,6 +148,18 @@ export function Backups({ onRestored, onClose }: Props) {
       {list && (
         <>
           {list.backups.length === 0 && <p>There are no backups yet.</p>}
+          {beforeMerges.length > 1 && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                setDone(undefined);
+                setChosen(undefined);
+                setDeleting(beforeMerges);
+              }}
+            >
+              Delete all {number(beforeMerges.length)} made before a merge
+            </button>
+          )}
           <ul className="backups">
             {list.backups.map((backup) => (
               <li key={backup.fileName}>
@@ -195,8 +223,8 @@ export function Backups({ onRestored, onClose }: Props) {
             />
           </label>
           <p className="quiet">
-            Backups are files in {list.folder}, {megabytes(list.backups.reduce((sum, backup) => sum + backup.bytes, 0))} together.
-            The app makes one before every restore and upgrade, and only you can delete them. They are not encrypted, and hold
+            Backups are files in {list.folder}, {size(list.backups)} together.
+            The app makes one before every restore, upgrade and merge, and only you can delete them. They are not encrypted, and hold
             everybody and every photo that was in the app at that time, also what you deleted later. Keep a copy on another drive in case this one breaks.
           </p>
         </>
@@ -204,6 +232,8 @@ export function Backups({ onRestored, onClose }: Props) {
     </section>
   );
 }
+
+const size = (backups: BackupSummary[]) => megabytes(backups.reduce((sum, backup) => sum + backup.bytes, 0));
 
 const amount = (people: number, links: number) =>
   `${number(people)} ${people === 1 ? "person" : "people"} and ${number(links)} ${links === 1 ? "link" : "links"}`;

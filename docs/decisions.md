@@ -2,6 +2,15 @@
 
 Why we chose things, newest first. When a decision changes, add a new entry and mark the old one as replaced.
 
+## D13: Social media contacts come from the owner's own exports (2026-12-27)
+
+- Status: proposed
+- Problem: the owner wants to fill the graph with people from Facebook and LinkedIn.
+- Decision: import the files that both sites let their users download. Never collect data from their pages automatically.
+- Why: Facebook forbids automatic collection without its written permission, and LinkedIn bans it too, so the owner could lose their account. LinkedIn's interface for programs is only for approved developers and gives no connections of connections. Facebook's shows only friends who use the same app.
+- Alternatives: a script or browser extension that reads the pages, which breaks the rules of both sites.
+- Consequences: an export has only the owner's own contacts, so it fills the first orbit. Since 20 December 2026, LinkedIn's has names, profile links and dates, but no emails, companies or job titles. Further orbits need exports from friends, links added by hand, or public sources (D3). Before importing the export of a friend, decide what they agree to and which details to leave out. A contact on a website has not always been met, so the owner decides which links count.
+
 ## D12: Pictures are in the database (2026-12-27)
 
 - Status: accepted

@@ -120,7 +120,7 @@ export function LinkEvidence({ one, other, onClose }: Props) {
   );
 }
 
-function Item({ item: { type, facts, pictureId } }: { item: EvidenceItem }) {
+export function Item({ item: { type, facts, pictureId } }: { item: EvidenceItem }) {
   return (
     <>
       <small>

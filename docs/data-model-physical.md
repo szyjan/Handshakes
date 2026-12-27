@@ -181,11 +181,16 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 
 ## Merging in the database
 
-1. Delete the link between the two people, if there is one.
-2. For each third person linked to both, choose the link that stays (the handshake if only one is, otherwise the older), move the evidence to it, and delete the other link.
-3. Point the remaining links to the kept person, and put each pair in the right order again.
-4. Move import identities and the contributor connection. If the kept person has no photo, move the picture of the other person over.
-5. Delete the other person.
+All of this is one change, while no other change can run:
+
+1. Read what the merge will do, and compare it with the preview that the owner saw. A fingerprint of everything it depends on must still be the same.
+2. Make a backup. If that fails, nothing is merged.
+3. For each third person linked to both, choose the link that stays (the handshake if only one is, otherwise the older), move the evidence to it, and delete the other link.
+4. Delete the link between the two people, if there is one.
+5. Point the remaining links to the kept person, and put each pair in the right order again.
+6. If the kept person has no photo, move the picture of the other person over. Move the contributor connection, and later the import identities.
+7. Check that nothing except a photo still points to the other person, and that the kept person has the expected number of links and evidence. Otherwise undo everything.
+8. Delete the other person.
 
 ## Indexes
 

@@ -403,6 +403,116 @@
         }
       }
     },
+    "/api/people/{id}/merge/{otherId}": {
+      "get": {
+        "tags": [
+          "MergeEndpoints"
+        ],
+        "operationId": "PreviewMerge",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "MergeEndpoints"
+        ],
+        "operationId": "MergePeople",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphPerson"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/people/{id}/photo": {
       "put": {
         "tags": [
@@ -890,6 +1000,7 @@
           "manual",
           "beforeRestore",
           "beforeUpgrade",
+          "beforeMerge",
           null
         ]
       },
@@ -1267,6 +1378,109 @@
           "met"
         ]
       },
+      "MergePerson": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "photoId",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "links": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MergePreview": {
+        "required": [
+          "kept",
+          "removed",
+          "movedLinks",
+          "shared",
+          "between",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "kept": {
+            "$ref": "#/components/schemas/MergePerson"
+          },
+          "removed": {
+            "$ref": "#/components/schemas/MergePerson"
+          },
+          "movedLinks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shared": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedPerson"
+            }
+          },
+          "between": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkDetails"
+              }
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MergeRequest": {
+        "required": [
+          "name",
+          "description",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "NewEvidence": {
         "required": [
           "type",
@@ -1521,6 +1735,35 @@
         },
         "additionalProperties": false
       },
+      "SharedPerson": {
+        "required": [
+          "id",
+          "name",
+          "keptKind",
+          "removedKind",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keptKind": {
+            "$ref": "#/components/schemas/LinkKind"
+          },
+          "removedKind": {
+            "$ref": "#/components/schemas/LinkKind"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          }
+        },
+        "additionalProperties": false
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
@@ -1559,6 +1802,9 @@
     },
     {
       "name": "EvidenceEndpoints"
+    },
+    {
+      "name": "MergeEndpoints"
     },
     {
       "name": "BackupEndpoints"

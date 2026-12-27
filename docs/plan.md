@@ -59,12 +59,15 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 ### 8. Merging two people
 
-- Merge two entries by hand, after a preview of what will change. The app backs up first. Every backup holds all photos, so decide with the owner whether several merges in a row can share one.
+- Merge two entries by hand, after a preview of what will change. The app backs up first.
+- **Result:** every merge makes its own backup, so that any one can be undone. This is easy to change later. The backups panel can delete all of these backups at once. If anything about the two people changed after the preview, the app asks the owner to look again. With 5,000 links on each side, 1,000 of them to the same people, a merge took about 1 second.
 - **Check:** links and evidence end up on the person who is kept, with the right photo. Restoring the backup undoes a wrong merge, along with anything changed since.
 
 ### 9. Import
 
 - CSV import with a preview and duplicate warnings. For each possible duplicate, the owner picks "same person" or "new person". It accepts commas or semicolons and the text encodings Excel uses. The app backs up first.
+- If the owner accepts D13, it also reads the owner's own exports from LinkedIn (`Connections.csv`) and Facebook (the friends list as JSON), see D13. Their contents change, so check the column and field names of a recent export first. The owner shares only those names, or a copy with made-up people. The real file stays out of the repository. The owner says who counts as "handshake" or "met".
+- Merging moves the import identities too. A test fails until it does.
 - Reading, checking and previewing the file happen before the change is saved, so that other edits do not have to wait for them. Time the saving with 10,000 people and 50,000 links.
 - **Check:** use a file saved from the owner's Excel. Importing it twice changes nothing the second time, even after a merge. Two people with the same name stay separate.
 

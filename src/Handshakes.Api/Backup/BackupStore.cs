@@ -125,6 +125,26 @@ public class BackupStore(
         return Keep(zip, info, "");
     });
 
+    /// <summary>Backs up before a change that is hard to undo. If this fails, the change must not happen.</summary>
+    /// <param name="consequence">Such as "nothing was restored".</param>
+    public async Task CreateBeforeAsync(BackupReason reason, string consequence, CancellationToken cancel)
+    {
+        try
+        {
+            await CreateAsync(reason, cancel);
+        }
+        catch (SqliteException error)
+        {
+            throw new BackupRefusedException(
+                $"The current data could not be backed up first, so {consequence}. {Storage.Recovery}", error);
+        }
+        catch (BackupRefusedException error)
+        {
+            throw new BackupRefusedException(
+                $"The current data could not be backed up first, so {consequence}. {error.Message}", error);
+        }
+    }
+
     /// <summary>Checks a backup file from elsewhere, and adds it to the list.</summary>
     public Task<StoredBackup> AddAsync(Stream content, CancellationToken cancel) => InTempAsync(async temp =>
     {
@@ -156,15 +176,7 @@ public class BackupStore(
             restored,
             async () =>
             {
-                try
-                {
-                    await CreateAsync(BackupReason.BeforeRestore, cancel);
-                }
-                catch (SqliteException error)
-                {
-                    throw new BackupRefusedException(
-                        $"The current data could not be backed up first, so nothing was restored. {Storage.Recovery}", error);
-                }
+                await CreateBeforeAsync(BackupReason.BeforeRestore, "nothing was restored", cancel);
 
                 // From here on it no longer matters whether the browser still waits for the answer.
                 await using var scope = scopes.CreateAsyncScope();
@@ -186,6 +198,7 @@ public class BackupStore(
             BackupReason.Manual => "manual",
             BackupReason.BeforeRestore => "before-restore",
             BackupReason.BeforeUpgrade => "before-upgrade",
+            BackupReason.BeforeMerge => "before-merge",
             _ => throw new ArgumentOutOfRangeException(nameof(info)),
         };
         var when = TimeZoneInfo.ConvertTime(info.CreatedAt, time.LocalTimeZone)

@@ -19,6 +19,9 @@ export type LinkDetails = components["schemas"]["LinkDetails"];
 export type NewEvidence = components["schemas"]["NewEvidence"];
 export type EvidenceChange = components["schemas"]["EvidenceChange"];
 export type ArticlePreview = components["schemas"]["ArticlePreview"];
+export type MergePreview = components["schemas"]["MergePreview"];
+export type MergePerson = components["schemas"]["MergePerson"];
+export type MergeRequest = components["schemas"]["MergeRequest"];
 export type BackupList = components["schemas"]["BackupList"];
 export type BackupSummary = components["schemas"]["BackupSummary"];
 
@@ -109,6 +112,23 @@ export async function changePerson(id: string, change: PersonChange) {
 /** Also deletes their links. */
 export async function deletePerson(id: string) {
   check(await client.DELETE("/api/people/{id}", { params: { path: { id } } }));
+}
+
+/** What merging two people would do. The first one is kept. */
+export async function previewMerge(id: string, otherId: string): Promise<MergePreview> {
+  const answer = await client.GET("/api/people/{id}/merge/{otherId}", { params: { path: { id, otherId } } });
+  check(answer);
+  return answer.data!;
+}
+
+/** Merges two people. The app makes a backup first. */
+export async function mergePeople(id: string, otherId: string, request: MergeRequest): Promise<GraphPerson> {
+  const answer = await client.POST("/api/people/{id}/merge/{otherId}", { params: { path: { id, otherId } }, body: request });
+  if (answer.response.status === 404) {
+    throw new Refused("One of these two is not there any more. They may already be merged.");
+  }
+  check(answer);
+  return answer.data!;
 }
 
 /** Adds the link between two people, or changes its kind. */

@@ -69,6 +69,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles(pageFiles);
 app.MapPeople();
 app.MapEditing();
+app.MapMerging();
 app.MapEvidence();
 app.MapGraph();
 app.MapBackups();

@@ -81,7 +81,7 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 14. The owner chooses which person is kept. Their name and description stay unless the owner changes them. Their photo stays too. If they have none, they get the other person's photo. If both have one, the preview shows which photo will be removed.
 15. Links, import identities and the contributor connection move to the kept person. If both entries belong to different contributors, the merge is refused.
-16. If both people were linked to the same third person, one link remains with the evidence of both. If only one was a handshake, that link stays. Otherwise the older one stays. It keeps its own source, contributor and dates.
+16. If both people were linked to the same third person, one link remains with the evidence of both. If only one was a handshake, that link stays. Otherwise the older one stays, and if both are equally old, the one with the lower ID. It keeps its own source, contributor and dates.
 17. A link between the two merged people is removed with its evidence. The preview lists that evidence.
 18. A merge happens completely or not at all.
 
