@@ -62,7 +62,8 @@ export class Drawing {
       },
       settings: {
         itemSizesReference: "screen",
-        labelRenderedSizeThreshold: 6,
+        // Just above the dots of orbit 2, so that names first appear on orbit 1.
+        labelRenderedSizeThreshold: 5.1,
         labelDensity: 0.6,
         labelGridCellSize: 150,
         minCameraRatio: 0.02,
@@ -208,9 +209,9 @@ export class Drawing {
       context.stroke();
     }
     for (let orbit = 1; orbit <= DISTANT; orbit++) {
-      const text = orbit === DISTANT ? "Distant orbit, 7+" : String(orbit);
+      const text = orbit === DISTANT ? `${DISTANT}+` : String(orbit);
       // Between this orbit and the next one, where nobody stands.
-      const y = centre.y - (ring(orbit).radius + 45) * scale;
+      const y = centre.y - (ring(orbit).radius + 50) * scale;
       const textWidth = context.measureText(text).width + 12;
       context.fillStyle = "#0a0f1ce6";
       context.fillRect(centre.x - textWidth / 2, y - 9, textWidth, 18);

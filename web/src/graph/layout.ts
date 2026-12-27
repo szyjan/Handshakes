@@ -21,14 +21,14 @@ const MAIN_SIZE = 15;
 /** The main person, orbits 1 to 7 and the uncharted ring. */
 const RINGS: Ring[] = [
   { radius: 0, band: 0, color: "#ffffff", dotSize: MAIN_SIZE },
-  { radius: 125, band: 22, color: "#ffd166", dotSize: 7 },
-  { radius: 215, band: 25, color: "#ffa95c", dotSize: 5 },
-  { radius: 305, band: 28, color: "#ff7f7f", dotSize: 4.2 },
-  { radius: 395, band: 28, color: "#e07be0", dotSize: 3.6 },
-  { radius: 485, band: 28, color: "#9b8cff", dotSize: 3.2 },
-  { radius: 575, band: 28, color: "#5aa9ff", dotSize: 3 },
-  { radius: 680, band: 32, color: "#8fa0c4", dotSize: 3.2 },
-  { radius: 780, band: 24, color: "#7d8aa5", dotSize: 2.4 },
+  { radius: 120, band: 22, color: "#ffd166", dotSize: 7 },
+  { radius: 220, band: 15, color: "#ffa95c", dotSize: 5 },
+  { radius: 320, band: 15, color: "#ff7f7f", dotSize: 4.2 },
+  { radius: 420, band: 15, color: "#e07be0", dotSize: 3.6 },
+  { radius: 520, band: 15, color: "#9b8cff", dotSize: 3.2 },
+  { radius: 620, band: 15, color: "#5aa9ff", dotSize: 3 },
+  { radius: 730, band: 18, color: "#8fa0c4", dotSize: 3.2 },
+  { radius: 830, band: 20, color: "#7d8aa5", dotSize: 2.4 },
 ];
 
 export function ring(orbit: number): Ring {

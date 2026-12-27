@@ -18,7 +18,7 @@ const crowded: GraphAround = {
 
 const distance = (person: { x: number; y: number }) => Math.hypot(person.x, person.y);
 
-test("puts the main person in the centre and orbits further out, without overlap", () => {
+test("puts the main person in the centre and orbits further out, with a clear gap between them", () => {
   const placed = placePeople(crowded, 0.55);
   expect(placed).toHaveLength(1 + 1600 + 100);
   expect(placed[0]).toMatchObject({ id: "main", x: 0, y: 0 });
@@ -26,7 +26,8 @@ test("puts the main person in the centre and orbits further out, without overlap
   for (let orbit = 1; orbit <= UNCHARTED; orbit++) {
     const inner = Math.max(...placed.filter((p) => p.orbit === orbit - 1).map(distance));
     const outer = Math.min(...placed.filter((p) => p.orbit === orbit).map(distance));
-    expect(outer).toBeGreaterThan(inner);
+    // Wide enough to tell the orbits apart, and for the number of the orbit.
+    expect(outer - inner, `between orbit ${orbit - 1} and ${orbit}`).toBeGreaterThanOrEqual(60);
   }
 });
 
