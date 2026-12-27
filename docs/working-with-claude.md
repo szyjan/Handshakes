@@ -21,12 +21,16 @@ A short guide for the person running this project.
 
 - **design-critic** looks for weak points in a design. It has no tools for changing files.
 - **code-reviewer** checks finished code. It is told not to change anything, but it can run commands, so read any permission prompt it causes.
+- **security-reviewer** looks for ways a design or code could be attacked or leak personal data.
+- **performance-reviewer** looks for what would be slow or heavy at the size we design for, and measures it when it can.
+
+The last two review both designs and code. Like code-reviewer, they can run commands but are told not to change the project. Reviewers work separately and do not see each other's findings.
 
 ## A typical feature
 
 1. `/clarify` until you agree on what "done" means.
-2. `/challenge-design` if there is a big choice to make.
-3. `/build-loop` to plan, build, test and review in small steps.
+2. `/challenge-design` if there is a big choice to make. It gets a general, a security and a performance review.
+3. `/build-loop` to plan, build and test in small steps. The finished code gets the same three kinds of review, repeated until nothing serious is left.
 4. Try the result yourself, then approve the commit.
 
 ## Tips
