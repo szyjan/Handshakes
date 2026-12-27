@@ -135,10 +135,16 @@ CHECK (
 )
 
 -- Evidence: the event date is a year, a month or a day
+-- GLOB must match the whole value. The length check catches a hidden zero character, where GLOB stops reading
 CHECK (
-     EventDate GLOB '[0-9][0-9][0-9][0-9]'
-  OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
-  OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+  EventDate IS NULL OR (
+    length(CAST(EventDate AS BLOB)) IN (4, 7, 10)
+    AND (
+         EventDate GLOB '[0-9][0-9][0-9][0-9]'
+      OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+      OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+    )
+  )
 )
 
 -- People and Evidence: a picture is used once in each table
@@ -160,6 +166,13 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 - **Pictures:** the backend deletes the picture row and file when the person or evidence using them goes. It also makes sure that a person and an evidence item never share a picture, which the database cannot check across two tables. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
 - **Event date:** must be a real calendar date and not in the future. The database only checks its shape.
 - **Search name:** updated whenever the name changes. The letter "ł" needs its own rule, because removing accents does not turn it into "l".
+
+## Checking input safely
+
+- **Prefer a real parser to a pattern.** Dates go through `DateOnly.TryParseExact`, IDs through `Guid.TryParseExact` and web addresses through `Uri.TryCreate`. Only `http` and `https` addresses are accepted.
+- **If a regular expression is needed, it must match the whole value.** Use `\A` and `\z` in C#. Do not use `$` or `\Z`, because both accept a line break at the end. In TypeScript, use `^` and `$` without the `m` flag. Use `[0-9]` instead of `\d`, which in C# also accepts digits from other scripts. In C#, set a time limit or use `RegexOptions.NonBacktracking`.
+- **Patterns are not the protection against injection.** SQL always gets its values as parameters, never by joining text. The frontend shows stored text as text, never as HTML.
+- **Tests** try each check with a line break at the start and end, extra text on both sides, a zero character and an SQL fragment.
 
 ## Merging in the database
 

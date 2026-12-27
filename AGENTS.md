@@ -39,4 +39,5 @@ None yet. When the project has them, list the exact commands to install, run, te
 - This repository is public. Never commit secrets, tokens, personal data or machine-specific paths.
 - Keep real credentials in `.env`, which git ignores. List the variable names, without values, in `.env.example`.
 - Never put real contacts, photos or the app database in the repository. Sample data must be made up.
+- Validate the whole value, never part of it, and pass SQL values only as parameters. See "Checking input safely" in `docs/data-model-physical.md`.
 - Ask before committing or pushing.
