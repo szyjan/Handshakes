@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { findPeople, type GraphPerson, type PeoplePage } from "../api/client";
 import { number } from "../format";
 
@@ -7,8 +7,14 @@ const TYPING_PAUSE_MS = 200;
 
 type State = { kind: "waiting" } | { kind: "failed" } | { kind: "ready"; page: PeoplePage; offset: number };
 
+interface Props {
+  label: string;
+  onSelect: (person: GraphPerson) => void;
+}
+
 /** Finds people by part of their name, and shows the results page by page. */
-export function PersonSearch({ onSelect }: { onSelect: (person: GraphPerson) => void }) {
+export function PersonSearch({ label, onSelect }: Props) {
+  const input = useId();
   const [name, setName] = useState("");
   const [offset, setOffset] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -56,9 +62,9 @@ export function PersonSearch({ onSelect }: { onSelect: (person: GraphPerson) => 
         if (first) select(first);
       }}
     >
-      <label htmlFor="search">Search for a person</label>
+      <label htmlFor={input}>{label}</label>
       <input
-        id="search"
+        id={input}
         type="search"
         autoComplete="off"
         maxLength={100}

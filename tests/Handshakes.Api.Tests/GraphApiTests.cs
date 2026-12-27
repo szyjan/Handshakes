@@ -116,17 +116,19 @@ public sealed class GraphApiTests : IAsyncDisposable
     [Fact]
     public async Task A_path_shows_everyone_on_it_even_on_a_crowded_orbit()
     {
-        // 130 people around the main person, and behind number 130 a chain of ten.
+        // 130 people around the main person, and a chain of ten behind the one with the highest rank.
+        var crowdedOut = Enumerable.Range(1, 130).MaxBy(i => OrbitsTests.Id(i).GetHashCode());
         var people = await SaveAsync(141, [
             .. Enumerable.Range(1, 130).Select(i => (0, i, LinkKind.Handshake)),
-            .. Enumerable.Range(130, 10).Select(i => (i, i + 1, LinkKind.Met)),
+            (crowdedOut, 131, LinkKind.Met),
+            .. Enumerable.Range(131, 9).Select(i => (i, i + 1, LinkKind.Met)),
         ]);
         var before = await GetAsync($"mainPersonId={people[0].Id}");
-        Assert.DoesNotContain(people[130].Id, before.Orbits[0].People.Select(p => p.Id));
+        Assert.DoesNotContain(people[crowdedOut].Id, before.Orbits[0].People.Select(p => p.Id));
 
         var graph = await GetAsync($"mainPersonId={people[0].Id}&targetPersonId={people[140].Id}");
 
-        int[] expected = [0, .. Enumerable.Range(130, 11)];
+        int[] expected = [0, crowdedOut, .. Enumerable.Range(131, 10)];
         Assert.Equal(expected.Select(i => people[i].Id), graph.Path!.People.Select(p => p.Id));
         Assert.Equal(new GraphPerson(people[140].Id, "Person 140"), graph.Path.Target);
         Assert.Equal([LinkKind.Handshake, .. Enumerable.Repeat(LinkKind.Met, 10)], graph.Path.Links.Select(l => l.Kind));

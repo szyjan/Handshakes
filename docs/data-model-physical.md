@@ -165,11 +165,14 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 - **Merging:** done in one transaction, which means all of it is saved or none of it. The order is in [Merging in the database](#merging-in-the-database).
 - **Pictures:** the backend deletes the picture row and file when the person or evidence using them goes. It also makes sure that a person and an evidence item never share a picture, which the database cannot check across two tables. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
 - **Event date:** must be a real calendar date and not in the future. The database only checks its shape.
+- **One change at a time:** each change is one transaction. The new graph for the memory is read inside it, and replaces the old one right after saving. If anything fails, both stay as they were.
+- **Names and descriptions:** one line of text, at most 200 and 300 characters, without spaces around it. A name needs at least one letter or digit. Line breaks, other control characters, damaged characters and characters that force a direction on the text after them are refused.
 - **Search name:** updated whenever the name changes. The letter "ł" needs its own rule, because removing accents does not turn it into "l".
 
 ## Checking input safely
 
 - **Prefer a real parser to a pattern.** Dates go through `DateOnly.TryParseExact`, IDs through `Guid.TryParseExact` with a length check, because it ignores spaces and line breaks around the ID, and web addresses through `Uri.TryCreate`. Only `http` and `https` addresses are accepted.
+- **Requests are read strictly.** A missing, misspelled or unknown field is refused, so that it cannot quietly erase something. Requests to add or change people and links have at most 16 KB.
 - **If a regular expression is needed, it must match the whole value.** Use `\A` and `\z` in C#. Do not use `$` or `\Z`, because both accept a line break at the end. In TypeScript, use `^` and `$` without the `m` flag. Use `[0-9]` instead of `\d`, which in C# also accepts digits from other scripts. In C#, set a time limit or use `RegexOptions.NonBacktracking`.
 - **Patterns are not the protection against injection.** SQL always gets its values as parameters, never by joining text. The frontend shows stored text as text, never as HTML.
 - **Tests** try each check with a line break at the start and end, extra text on both sides, a zero character and an SQL fragment.

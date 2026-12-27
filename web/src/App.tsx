@@ -5,7 +5,12 @@ import { GraphCanvas } from "./graph/GraphCanvas";
 import { DISTANT, ring, UNCHARTED } from "./graph/layout";
 import { useMainPersonId } from "./mainPerson";
 import { PathDetails } from "./PathDetails";
+import { AddPerson } from "./people/AddPerson";
+import { EditPerson } from "./people/EditPerson";
 import { PersonSearch } from "./people/PersonSearch";
+
+/** What the side panel shows instead of the graph's details. */
+type Panel = { kind: "add"; linkTo: GraphPerson | undefined } | { kind: "edit"; id: string };
 
 /** Set in the browser when paths should light up all at once. */
 const PATH_AT_ONCE = "handshakes.pathAtOnce";
@@ -14,7 +19,9 @@ export function App() {
   const { id: mainPersonId, choose, confirm, forget } = useMainPersonId();
   const [handshakesOnly, setHandshakesOnly] = useState(false);
   const [showUncharted, setShowUncharted] = useState(false);
+  /** A new number asks for the graph again. */
   const [attempt, setAttempt] = useState(0);
+  const [panel, setPanel] = useState<Panel>();
   const [graph, setGraph] = useState<GraphAround>();
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<GraphPerson>();
@@ -48,6 +55,11 @@ export function App() {
     setSelected(undefined);
   };
 
+  const refresh = () => setAttempt((last) => last + 1);
+
+  // The name in the graph is the newest one.
+  const selectedName = graph?.path && graph.path.target.id === selected?.id ? graph.path.target.name : selected?.name;
+
   return (
     <div className="app">
       <aside>
@@ -56,24 +68,68 @@ export function App() {
         {failed && (
           <div role="alert">
             <p>The graph could not be loaded. Check that the app is still running, then try again.</p>
-            <button onClick={() => setAttempt(attempt + 1)}>Try again</button>
+            <button onClick={refresh}>Try again</button>
           </div>
         )}
-        {graph && !graph.main && <p>There is nobody in this graph yet.</p>}
-        {graph?.main && (
+        {panel?.kind === "add" && (
+          <AddPerson
+            linkTo={panel.linkTo}
+            onAdded={(person) => {
+              setPanel(undefined);
+              // Someone selected is always drawn, even on a crowded orbit or without any link.
+              setSelected(person);
+              refresh();
+            }}
+            onClose={() => setPanel(undefined)}
+          />
+        )}
+        {panel?.kind === "edit" && (
+          <EditPerson
+            key={panel.id}
+            id={panel.id}
+            onChanged={(person) => {
+              // The graph can be clicked while editing. Whoever was edited is selected again, so that they are drawn.
+              if (person.id !== graph?.main?.id) setSelected(person);
+              refresh();
+            }}
+            onDeleted={() => {
+              setPanel(undefined);
+              refresh();
+            }}
+            onClose={() => setPanel(undefined)}
+          />
+        )}
+        {!panel && graph && !graph.main && (
           <>
-            <PersonSearch onSelect={setSelected} />
+            <p>There is nobody in this graph yet.</p>
+            <button onClick={() => setPanel({ kind: "add", linkTo: undefined })}>Add a person</button>
+          </>
+        )}
+        {!panel && graph?.main && (
+          <>
+            <PersonSearch label="Search for a person" onSelect={setSelected} />
+            <div className="buttons">
+              <button onClick={() => setPanel({ kind: "add", linkTo: selected ?? graph.main ?? undefined })}>
+                Add a person
+              </button>
+            </div>
             <section aria-label="Main person">
               <h2>Main person</h2>
               <p className="person">{graph.main.name}</p>
+              <button aria-label={`Edit ${graph.main.name}`} onClick={() => setPanel({ kind: "edit", id: graph.main!.id })}>
+                Edit
+              </button>
             </section>
             {selected && selected.id !== graph.main.id && (
               <section aria-label="Selected person">
                 <h2>Selected person</h2>
-                <p className="person">{selected.name}</p>
+                <p className="person">{selectedName}</p>
                 {graph.path?.target.id === selected.id && <PathDetails main={graph.main} path={graph.path} />}
                 <div className="buttons">
                   <button onClick={() => makeMain(selected)}>Make main person</button>
+                  <button aria-label={`Edit ${selectedName}`} onClick={() => setPanel({ kind: "edit", id: selected.id })}>
+                    Edit
+                  </button>
                   <button onClick={() => setSelected(undefined)}>Clear</button>
                 </div>
               </section>

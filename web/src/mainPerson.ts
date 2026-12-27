@@ -37,6 +37,8 @@ export function useMainPersonId() {
   const confirm = useCallback((used: string) => {
     window.history.replaceState(null, "", addressFor(used));
     window.localStorage.setItem(STORED, used);
+    // From now on this person stays the main one, also when an edit gives somebody else the most links.
+    setId(used);
   }, []);
 
   /** Lets the server choose, because the current ID does not exist. */

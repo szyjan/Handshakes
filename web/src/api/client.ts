@@ -7,6 +7,9 @@ export type LinkKind = components["schemas"]["LinkKind"];
 export type GraphLink = components["schemas"]["GraphLink"];
 export type PathToTarget = components["schemas"]["PathToTarget"];
 export type GraphPerson = components["schemas"]["GraphPerson"];
+export type PersonDetails = components["schemas"]["PersonDetails"];
+export type NewPerson = components["schemas"]["NewPerson"];
+export type PersonChange = components["schemas"]["PersonChange"];
 
 const client = createClient<paths>({
   baseUrl: window.location.origin,
@@ -48,4 +51,57 @@ export async function getGraph(query: GraphQuery, signal: AbortSignal): Promise<
     return "unknown";
   }
   throw new Error(`The server answered with status ${response.status}.`);
+}
+
+/** The server did not accept a change. The message says why, in words for the owner. */
+export class Refused extends Error {}
+
+interface Answer {
+  error?: unknown;
+  response: Response;
+}
+
+function check({ error, response }: Answer) {
+  if (response.ok) {
+    return;
+  }
+  if (response.status === 404) {
+    throw new Refused("This person or link is not in the graph any more.");
+  }
+  const problems = (error as { errors?: Record<string, string[]> } | undefined)?.errors;
+  if (response.status === 400 && problems) {
+    throw new Refused(Object.values(problems).flat().join(" "));
+  }
+  throw new Error(`The server answered with status ${response.status}.`);
+}
+
+/** A person with all their links. */
+export async function getPerson(id: string, signal?: AbortSignal): Promise<PersonDetails> {
+  const answer = await client.GET("/api/people/{id}", { params: { path: { id } }, signal });
+  check(answer);
+  return answer.data!;
+}
+
+export async function addPerson(person: NewPerson): Promise<GraphPerson> {
+  const answer = await client.POST("/api/people", { body: person });
+  check(answer);
+  return answer.data!;
+}
+
+export async function changePerson(id: string, change: PersonChange) {
+  check(await client.PUT("/api/people/{id}", { params: { path: { id } }, body: change }));
+}
+
+/** Also deletes their links. */
+export async function deletePerson(id: string) {
+  check(await client.DELETE("/api/people/{id}", { params: { path: { id } } }));
+}
+
+/** Adds the link between two people, or changes its kind. */
+export async function saveLink(id: string, otherId: string, kind: LinkKind) {
+  check(await client.PUT("/api/people/{id}/links/{otherId}", { params: { path: { id, otherId } }, body: { kind } }));
+}
+
+export async function deleteLink(id: string, otherId: string) {
+  check(await client.DELETE("/api/people/{id}/links/{otherId}", { params: { path: { id, otherId } } }));
 }

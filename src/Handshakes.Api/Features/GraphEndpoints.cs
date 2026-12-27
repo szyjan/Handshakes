@@ -50,14 +50,14 @@ public static class GraphEndpoints
     {
         var graph = store.Current;
         Guid mainId = default, targetId = default;
-        if (mainPersonId is not null && !TryReadId(mainPersonId, out mainId))
+        if (mainPersonId is not null && !PersonId.TryRead(mainPersonId, out mainId))
         {
-            return NotAnId(nameof(mainPersonId));
+            return PersonId.Wrong(nameof(mainPersonId));
         }
 
-        if (targetPersonId is not null && !TryReadId(targetPersonId, out targetId))
+        if (targetPersonId is not null && !PersonId.TryRead(targetPersonId, out targetId))
         {
-            return NotAnId(nameof(targetPersonId));
+            return PersonId.Wrong(nameof(targetPersonId));
         }
 
         if ((mainPersonId is null ? graph.DefaultMain : graph.Find(mainId)) is not { } main)
@@ -76,7 +76,7 @@ public static class GraphEndpoints
         }
 
         var orbits = Orbits.Around(main, graph, handshakesOnly);
-        var shown = OrbitLimits.Select((limit, i) => Pick(orbits[i + 1], limit, alwaysShown)).ToList();
+        var shown = OrbitLimits.Select((limit, i) => Pick(orbits[i + 1], limit, alwaysShown, Rank)).ToList();
         var drawn = shown[0].ToHashSet();
         var links = new List<GraphLink>(drawn.Count);
         foreach (var (person, kind) in graph.NeighboursOf(main))
@@ -93,56 +93,33 @@ public static class GraphEndpoints
             links,
             new UnchartedPeople(
                 orbits.Uncharted.Count,
-                [.. Pick(orbits.Uncharted, showUncharted ? UnchartedLimit : 0, alwaysShown).Select(ToPerson)]),
+                [.. Pick(orbits.Uncharted, showUncharted ? UnchartedLimit : 0, alwaysShown, Rank).Select(ToPerson)]),
             target is null ? null : new PathToTarget(
                 ToPerson(target.Value),
                 [.. (path?.People ?? []).Select(ToPerson)],
                 [.. (path?.Links ?? []).Select((kind, i) => ToLink(path!.People[i], path.People[i + 1], kind))],
                 path?.OthersExist ?? false)));
 
+        // The end of an ID is random, so the ranks are too. They stay the same as long as the person exists.
+        int Rank(int person) => graph.IdOf(person).GetHashCode();
         GraphPerson ToPerson(int person) => new(graph.IdOf(person), graph.NameOf(person));
         GraphLink ToLink(int from, int to, LinkKind kind) => new(graph.IdOf(from), graph.IdOf(to), kind);
     }
 
-    // The length matters too, because TryParseExact ignores spaces and line breaks around the ID.
-    private static bool TryReadId(string text, out Guid id)
-    {
-        id = default;
-        return text.Length == 36 && Guid.TryParseExact(text, "D", out id);
-    }
-
-    private static ValidationProblem NotAnId(string name) => TypedResults.ValidationProblem(
-        new Dictionary<string, string[]> { [name] = ["This is not the ID of a person."] });
-
     /// <summary>
-    /// Picks people evenly over the whole list, and keeps their order. Someone who must be shown takes the place
-    /// of the nearest other person, so there are only more people than the limit if all of them must be shown.
+    /// Picks people for a crowded orbit and keeps their order. Everyone has a fixed rank and the lowest ranks are shown,
+    /// so one new person changes at most one other place. Whoever must be shown is, even above the limit.
     /// </summary>
-    public static List<int> Pick(IReadOnlyList<int> people, int limit, IReadOnlySet<int> alwaysShown)
+    public static List<int> Pick(IReadOnlyList<int> people, int limit, IReadOnlySet<int> alwaysShown, Func<int, int> rankOf)
     {
-        var count = Math.Min(limit, people.Count);
-        var places = Enumerable.Range(0, count).Select(i => (int)((long)i * people.Count / count)).ToList();
-        if (alwaysShown.Count > 0 && count < people.Count)
+        if (people.Count <= limit)
         {
-            for (var place = 0; place < people.Count; place++)
-            {
-                if (!alwaysShown.Contains(people[place]) || places.Contains(place))
-                {
-                    continue;
-                }
-
-                var others = places.Where(p => !alwaysShown.Contains(people[p])).ToList();
-                if (others.Count > 0)
-                {
-                    places.Remove(others.MinBy(p => Math.Abs(p - place)));
-                }
-
-                places.Add(place);
-            }
-
-            places.Sort();
+            return [.. people];
         }
 
-        return [.. places.Select(p => people[p])];
+        var must = people.Where(alwaysShown.Contains).ToList();
+        var chosen = people.Where(p => !alwaysShown.Contains(p)).OrderBy(rankOf)
+            .Take(Math.Max(0, limit - must.Count)).Concat(must).ToHashSet();
+        return [.. people.Where(chosen.Contains)];
     }
 }

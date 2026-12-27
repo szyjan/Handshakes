@@ -41,6 +41,10 @@ section {
   margin: 1rem 0;
 }
 
+form + h2 {
+  margin-top: 1.5rem;
+}
+
 .person {
   margin: 0 0 0.5rem;
   font-size: 1.25rem;
@@ -53,7 +57,8 @@ label {
   cursor: pointer;
 }
 
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
   margin-right: 0.5rem;
   accent-color: var(--accent);
 }
@@ -147,7 +152,8 @@ td:last-child {
   font-variant-numeric: tabular-nums;
 }
 
-input[type="search"] {
+input[type="search"],
+input[type="text"] {
   box-sizing: border-box;
   width: 100%;
   padding: 0.5rem 0.75rem;
@@ -212,4 +218,54 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+fieldset {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+legend {
+  overflow-wrap: anywhere;
+}
+
+select {
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #111a2c;
+  color: inherit;
+  font: inherit;
+}
+
+.links {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.links span {
+  overflow-wrap: anywhere;
+}
+
+.links button {
+  padding: 0.35rem 0.6rem;
+}
+
+.buttons [role="status"] {
+  align-self: center;
+}
+
+.danger {
+  border-color: #a4475a;
 }

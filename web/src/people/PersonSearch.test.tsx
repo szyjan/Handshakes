@@ -29,7 +29,7 @@ test("searches once after typing, and moves to the next page", async () => {
   answerWith((query) =>
     Response.json({ total: 11, people: [person(query.get("offset") === "0" ? "Zofia Łódzewicz" : "Last One")] }),
   );
-  render(<PersonSearch onSelect={() => {}} />);
+  render(<PersonSearch label="Search" onSelect={() => {}} />);
   type("lo");
   type("lodz");
 
@@ -45,7 +45,7 @@ test("searches once after typing, and moves to the next page", async () => {
 test("Enter chooses the first result and empties the search", async () => {
   answerWith(() => Response.json({ total: 2, people: [person("Ola"), person("Olek")] }));
   const onSelect = vi.fn();
-  render(<PersonSearch onSelect={onSelect} />);
+  render(<PersonSearch label="Search" onSelect={onSelect} />);
   type("ol");
   fireEvent.submit(screen.getByRole("search"));
   expect(onSelect).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ test("Enter chooses the first result and empties the search", async () => {
 
 test("shows a name with HTML in it as plain text", async () => {
   answerWith(() => Response.json({ total: 1, people: [person("<img src=x onerror=alert(1)>")] }));
-  render(<PersonSearch onSelect={() => {}} />);
+  render(<PersonSearch label="Search" onSelect={() => {}} />);
   type("img");
   await screen.findByText("<img src=x onerror=alert(1)>");
   expect(document.querySelector("img")).toBeNull();
@@ -67,7 +67,7 @@ test("shows a name with HTML in it as plain text", async () => {
 
 test("says so when nobody is found", async () => {
   answerWith(() => Response.json({ total: 0, people: [] }));
-  render(<PersonSearch onSelect={() => {}} />);
+  render(<PersonSearch label="Search" onSelect={() => {}} />);
   type("nobody");
   await screen.findByText("Nobody found.");
 });
@@ -75,7 +75,7 @@ test("says so when nobody is found", async () => {
 test("can try again after a failure", async () => {
   let broken = true;
   answerWith(() => (broken ? new Response(null, { status: 500 }) : Response.json({ total: 1, people: [person("Ola")] })));
-  render(<PersonSearch onSelect={() => {}} />);
+  render(<PersonSearch label="Search" onSelect={() => {}} />);
   type("ola");
 
   await screen.findByRole("alert");

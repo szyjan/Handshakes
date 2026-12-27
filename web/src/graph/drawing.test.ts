@@ -7,14 +7,16 @@ import { Drawing } from "./drawing";
 const toScreen = vi.hoisted(() => ({ x, y }: { x: number; y: number }) => ({ x: 600 + x / 2, y: 450 - y / 2 }));
 const screen = vi.hoisted(() => ({
   graph: undefined as unknown as Graph,
+  options: undefined as unknown as { styles: { nodes: Record<string, unknown>[] } },
   size: { width: 1200, height: 900 },
   listeners: new Map<string, () => void>(),
 }));
 vi.mock("sigma/rendering", () => ({ sdfCircle: () => ({}) }));
 vi.mock("sigma", () => ({
   default: class {
-    constructor(graph: Graph) {
+    constructor(graph: Graph, _: HTMLElement, options: typeof screen.options) {
       screen.graph = graph;
+      screen.options = options;
     }
     setCustomBBox() {}
     createCanvas = () => document.createElement("canvas");
@@ -175,4 +177,30 @@ test("makes the dots of a crowded orbit smaller when the window gets smaller", (
   screen.size = { width: 700, height: 450 };
   screen.listeners.get("resize")!();
   expect(screen.graph.getNodeAttribute("Person 5", "size")).toBeLessThan(before / 1.5);
+});
+
+test("does not light up the same path again after an edit elsewhere", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const drawing = new Drawing(document.createElement("div"), () => {});
+  drawing.show(around("Ada", ["Ben", "Cleo"], pathToCleo), true);
+  vi.advanceTimersByTime(200);
+  drawing.show(around("Ada", ["Ben", "Cleo", "Eve"], pathToCleo), true);
+  // Still on its way.
+  expect(lit).toHaveLength(1);
+  vi.advanceTimersByTime(3000);
+  drawing.show(around("Ada", ["Ben", "Cleo", "Dan"], pathToCleo), true);
+  expect(lit).toHaveLength(2);
+
+  drawing.show(around("Ada", ["Ben", "Cleo", "Dan"]), true);
+  drawing.show(around("Ada", ["Ben", "Cleo", "Dan"], pathToCleo), true);
+  expect(lit).toHaveLength(0);
+});
+
+test("pointing at a star shows its name, also when it has faded", () => {
+  new Drawing(document.createElement("div"), () => {});
+  expect(screen.options.styles.nodes[0]).toMatchObject({
+    labelVisibility: { whenState: "isHovered", then: "visible" },
+    opacity: { whenState: "isHovered", then: 1 },
+  });
 });

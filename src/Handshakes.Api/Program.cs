@@ -29,6 +29,10 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 }));
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
+    // A missing, misspelled or empty field is a mistake to report, and must not quietly erase or change something.
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+    options.SerializerOptions.RespectNullableAnnotations = true;
+    options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
 });
@@ -49,9 +53,11 @@ var pageFiles = new StaticFileOptions
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseWebsiteGuard();
 app.UseDefaultFiles();
 app.UseStaticFiles(pageFiles);
 app.MapPeople();
+app.MapEditing();
 app.MapGraph();
 app.Map("/api/{**rest}", () => TypedResults.NotFound()).ExcludeFromDescription();
 app.MapFallbackToFile("index.html", pageFiles);

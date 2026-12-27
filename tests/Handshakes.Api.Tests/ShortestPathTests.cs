@@ -73,12 +73,27 @@ public class ShortestPathTests
     }
 
     [Fact]
-    public void People_who_must_be_shown_replace_the_nearest_others()
+    public void A_crowded_orbit_shows_the_lowest_ranks_and_everyone_who_must_be_shown()
     {
         int[] people = [.. Enumerable.Range(0, 100)];
-        Assert.Equal([0, 20, 40, 60, 80], GraphEndpoints.Pick(people, 5, new HashSet<int>()));
-        Assert.Equal([0, 20, 41, 42, 80], GraphEndpoints.Pick(people, 5, new HashSet<int> { 41, 42 }));
-        Assert.Equal([1, 2, 3], GraphEndpoints.Pick(people, 2, new HashSet<int> { 1, 2, 3 }));
-        Assert.Equal([7], GraphEndpoints.Pick(people, 0, new HashSet<int> { 7 }));
+        int[] Pick(int limit, params int[] alwaysShown) =>
+            [.. GraphEndpoints.Pick(people, limit, alwaysShown.ToHashSet(), person => (person + 50) % 100)];
+
+        Assert.Equal([50, 51, 52, 53, 54], Pick(5));
+        Assert.Equal([41, 42, 50, 51, 52], Pick(5, 41, 42));
+        Assert.Equal([1, 2, 3], Pick(2, 1, 2, 3));
+        Assert.Equal([7], Pick(0, 7));
+        Assert.Equal(people, Pick(100, 7));
+    }
+
+    [Fact]
+    public void One_new_person_changes_at_most_one_other_place()
+    {
+        var ranks = Enumerable.Range(0, 1000).Select(_ => Guid.CreateVersion7().GetHashCode()).ToArray();
+        List<int> Pick(IEnumerable<int> people) => GraphEndpoints.Pick([.. people], 200, new HashSet<int>(), p => ranks[p]);
+
+        var before = Pick(Enumerable.Range(0, 1000).Where(p => p != 500));
+        var after = Pick(Enumerable.Range(0, 1000));
+        Assert.True(before.Except(after).Count() <= 1);
     }
 }

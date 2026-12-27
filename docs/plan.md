@@ -31,13 +31,14 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Search by part of a name, with or without Polish letters. The shortest known path lights up, or the app says no path is known.
 - Everyone on the lit path is drawn, even if their orbit is over its limit.
-- **Result:** the text is split into words, and a name must have all of them, in any order. Someone on the path takes the place of the nearest other person, so the drawing stays calm. A person found by search is drawn even if they are uncharted.
+- **Result:** the text is split into words, and a name must have all of them, in any order. Someone on the path takes the place of one other person, so the drawing stays calm. A person found by search is drawn even if they are uncharted.
 - **Check:** searching "lodz" finds "Łódź". Known paths light up without gaps, in the crowded sample too.
 
 ### 5. Adding and editing
 
 - Add, edit and delete people and links. Upgrade a link from "met" to "handshake". Deleting shows what else will be removed.
 - A person just added, edited or found by search is always drawn, even if they are uncharted or their orbit is over its limit.
+- **Result:** a new person can be linked to the selected or main person while adding them. A change is saved first, and then the whole graph is read again, which takes about 0.1 seconds. On a crowded orbit everyone has a fixed rank, so an edit does not swap the other people who are drawn.
 - **Check:** changes show on the graph at once and survive a restart.
 
 ### 6. Backup and restore
@@ -61,11 +62,13 @@ Every step ends with something the owner can try. A step is finished when its ch
 ### 9. Import
 
 - CSV import with a preview and duplicate warnings. For each possible duplicate, the owner picks "same person" or "new person". It accepts commas or semicolons and the text encodings Excel uses. The app backs up first.
+- Reading, checking and previewing the file happen before the change is saved, so that other edits do not have to wait for them. Time the saving with 10,000 people and 50,000 links.
 - **Check:** use a file saved from the owner's Excel. Importing it twice changes nothing the second time, even after a merge. Two people with the same name stay separate.
 
 ### 10. Container
 
 - The same app in a container on Rancher, with its data in a named volume (storage that Rancher manages, now on D).
+- The port is published on `127.0.0.1` only. Without a login, any other device that reaches the app could change the graph, see D6.
 - The container has its own copy of the data. The direct app holds the main copy.
 - **Check:** restore a backup into the container, recreate the container, and everything is still there.
 

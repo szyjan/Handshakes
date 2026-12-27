@@ -2,6 +2,15 @@
 
 Why we chose things, newest first. When a decision changes, add a new entry and mark the old one as replaced.
 
+## D10: Only the app's own page can change data (2026-12-27)
+
+- Status: accepted
+- Problem: there is no login, so any website the owner visits could try to send changes to the app through the owner's browser.
+- Decision: the backend refuses every request that could change something, unless the browser says that it comes from the app's own page (`Sec-Fetch-Site`, or else `Origin`). Other websites cannot show the app inside their pages.
+- Why: it needs no login and no extra steps for the owner. A page cannot fake these headers.
+- Alternatives: a secret token in every request, which adds code to both sides without protecting more here.
+- Consequences: this stops websites, not other programs or devices. Those are covered by D6.
+
 ## D9: Paths are calculated, not stored (2026-12-27)
 
 - Status: accepted
@@ -36,7 +45,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 - Decision: do not work on this in the first versions.
 - Why: only the owner uses the app at first.
 - Alternatives: restrict access to the owner's computer from the start.
-- Consequences: contacts could be visible to other devices on the same network. Reconsider before a second user, or before using it on a shared network.
+- Consequences: the app only answers on the owner's own computer. If other devices could reach it, for example through a container, they could see, change and delete everything. Reconsider before a second user, or before using it on a shared network.
 
 ## D5: One link per pair, and a switch that recalculates (2026-12-27)
 

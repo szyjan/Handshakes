@@ -65,6 +65,44 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "EditEndpoints"
+        ],
+        "operationId": "AddPerson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPerson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphPerson"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/graph": {
@@ -131,10 +169,221 @@
           }
         }
       }
+    },
+    "/api/people/{id}": {
+      "get": {
+        "tags": [
+          "EditEndpoints"
+        ],
+        "operationId": "GetPerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "EditEndpoints"
+        ],
+        "operationId": "ChangePerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphPerson"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EditEndpoints"
+        ],
+        "operationId": "DeletePerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/people/{id}/links/{otherId}": {
+      "put": {
+        "tags": [
+          "EditEndpoints"
+        ],
+        "operationId": "SaveLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EditEndpoints"
+        ],
+        "operationId": "DeleteLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "FirstLink": {
+        "required": [
+          "personId",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          }
+        },
+        "additionalProperties": false
+      },
       "GraphAround": {
         "required": [
           "main",
@@ -180,7 +429,8 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "GraphLink": {
         "required": [
@@ -201,7 +451,8 @@
           "kind": {
             "$ref": "#/components/schemas/LinkKind"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "GraphPerson": {
         "required": [
@@ -217,7 +468,8 @@
           "name": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -262,13 +514,55 @@
               }
             }
           }
-        }
+        },
+        "additionalProperties": false
+      },
+      "LinkChange": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          }
+        },
+        "additionalProperties": false
       },
       "LinkKind": {
         "enum": [
           "handshake",
           "met"
         ]
+      },
+      "NewPerson": {
+        "required": [
+          "name",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstLink": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FirstLink"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "Orbit": {
         "required": [
@@ -292,7 +586,8 @@
               "$ref": "#/components/schemas/GraphPerson"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PathToTarget": {
         "required": [
@@ -321,7 +616,8 @@
           "othersExist": {
             "type": "boolean"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PeoplePage": {
         "required": [
@@ -340,7 +636,79 @@
               "$ref": "#/components/schemas/PersonSummary"
             }
           }
-        }
+        },
+        "additionalProperties": false
+      },
+      "PersonChange": {
+        "required": [
+          "name",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PersonDetails": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonLink"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PersonLink": {
+        "required": [
+          "personId",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          }
+        },
+        "additionalProperties": false
       },
       "PersonSummary": {
         "required": [
@@ -368,7 +736,8 @@
             "type": "integer",
             "format": "int32"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UnchartedPeople": {
         "required": [
@@ -387,13 +756,17 @@
               "$ref": "#/components/schemas/GraphPerson"
             }
           }
-        }
+        },
+        "additionalProperties": false
       }
     }
   },
   "tags": [
     {
       "name": "PeopleEndpoints"
+    },
+    {
+      "name": "EditEndpoints"
     },
     {
       "name": "GraphEndpoints"

@@ -3,7 +3,8 @@ import Sigma from "sigma";
 import { sdfCircle } from "sigma/rendering";
 import type { GraphAround, GraphLink } from "../api/client";
 import { drawLight, drawSky, LINK_COLORS, traced, type PathLine } from "./background";
-import { DISTANT, placePeople, ring, UNCHARTED } from "./layout";
+import { DISTANT, placePeople, ring, UNCHARTED, type PlacedPerson } from "./layout";
+import { placeNames, type Side } from "./names";
 import { GLOW, layerStar } from "./star";
 
 const GLIDE_MS = 650;
@@ -28,7 +29,7 @@ interface PersonOnScreen {
   opacity: number;
   labelVisibility: "auto" | "visible" | "hidden";
   labelBackground: string;
-  labelPosition: "left" | "right" | "above" | "below";
+  labelPosition: Side;
   zIndex: number;
 }
 
@@ -38,14 +39,6 @@ interface LinkOnScreen {
 }
 
 const linkKey = (link: GraphLink) => [link.from, link.to].sort().join(" ");
-
-/** On a path that runs sideways, names beside the dots would cover each other. So they take turns above and below. */
-function namePosition(orbit: number, x: number, y: number) {
-  if (Math.abs(y) < Math.abs(x) / 2) {
-    return orbit % 2 === 0 ? "above" : "below";
-  }
-  return x < 0 ? "left" : "right";
-}
 
 /** Draws the graph with sigma. It lives as long as the page part it draws in, and only changes when it is told to. */
 export class Drawing {
@@ -59,6 +52,8 @@ export class Drawing {
   private trace = 0;
   /** How far the light has come along the path, from 0 to 1. */
   private progress = 0;
+  /** The path that is lit now, to notice whether a new answer has the same one. */
+  private lit = "";
 
   constructor(container: HTMLElement, onSelect: (person: { id: string; name: string } | undefined) => void) {
     this.sigma = new Sigma(this.graph, container, {
@@ -70,10 +65,10 @@ export class Drawing {
             y: { attribute: "y" },
             size: { attribute: "size" },
             color: { attribute: "color" },
-            opacity: { attribute: "opacity" },
+            opacity: { whenState: "isHovered", then: 1, else: { attribute: "opacity" } },
             zIndex: { attribute: "zIndex" },
             label: { attribute: "label" },
-            labelVisibility: { attribute: "labelVisibility" },
+            labelVisibility: { whenState: "isHovered", then: "visible", else: { attribute: "labelVisibility" } },
             labelPosition: { attribute: "labelPosition" },
             labelColor: "#e7ecf6",
             labelSize: 13,
@@ -122,7 +117,6 @@ export class Drawing {
   /** @param gradually Whether the path lights up from the first person to the last, or all at once. */
   show(around: GraphAround, gradually: boolean) {
     cancelAnimationFrame(this.glide);
-    cancelAnimationFrame(this.trace);
     const before = new Map(this.graph.mapNodes((id, { x, y }) => [id, { x, y }] as const));
     const people = placePeople(around, this.pixelsPerUnit());
     const newMain = this.main !== around.main?.id;
@@ -132,9 +126,7 @@ export class Drawing {
     const path = around.path?.links ?? [];
     const onPath = new Set(around.path?.people.map((person) => person.id));
     const target = around.path?.target.id;
-    // The name of the main person goes to the other side of the first step.
-    const firstStep = people.find((person) => person.id === around.path?.people[1]?.id);
-    const pathGoesDown = firstStep !== undefined && firstStep.y < 0;
+    const nameSides = this.nameSides(people);
 
     this.graph.clear();
     for (const { id, name, orbit, x, y, size } of people) {
@@ -148,7 +140,7 @@ export class Drawing {
           orbit === 0 || onPath.has(id) || id === target ? "visible" : path.length > 0 ? "hidden" : "auto",
         // Behind a name on a path, everyone else has faded already. A background would only dim the path itself.
         labelBackground: path.length > 0 ? "#0a0f1c00" : "#0a0f1c99",
-        labelPosition: orbit === 0 ? (pathGoesDown ? "above" : "below") : onPath.has(id) ? namePosition(orbit, x, y) : x < 0 ? "left" : "right",
+        labelPosition: nameSides.get(id) ?? (orbit === 0 ? "below" : x < 0 ? "left" : "right"),
         zIndex: orbit === 0 || onPath.has(id) || id === target ? 2 : orbit === 1 ? 1 : 0,
       });
     }
@@ -163,7 +155,15 @@ export class Drawing {
       void this.sigma.getCamera().animate({ x: 0.5, y: 0.5, ratio: 1 }, { duration: this.duration() });
     }
     this.moveTo(new Map(people.map(({ id, x, y }) => [id, { x, y }])), before);
-    this.lightUp(gradually ? path.length : 0);
+    // After an edit elsewhere the path is often the same, and must not light up again.
+    const lit = JSON.stringify([gradually, path]);
+    if (lit === this.lit) {
+      this.drawRings();
+    } else {
+      this.lit = lit;
+      cancelAnimationFrame(this.trace);
+      this.lightUp(gradually ? path.length : 0);
+    }
   }
 
   close() {
@@ -204,10 +204,29 @@ export class Drawing {
     if (!this.around) {
       return;
     }
-    const sizes = new Map(placePeople(this.around, this.pixelsPerUnit()).map(({ id, size }) => [id, size]));
-    this.graph.updateEachNodeAttributes((id, person) => ({ ...person, size: this.dotSize(id, sizes.get(id) ?? person.size) }), {
-      attributes: ["size"],
-    });
+    const people = placePeople(this.around, this.pixelsPerUnit());
+    const sizes = new Map(people.map(({ id, size }) => [id, size]));
+    const nameSides = this.nameSides(people);
+    this.graph.updateEachNodeAttributes(
+      (id, person) => ({
+        ...person,
+        size: this.dotSize(id, sizes.get(id) ?? person.size),
+        labelPosition: nameSides.get(id) ?? person.labelPosition,
+      }),
+      { attributes: ["size", "labelPosition"] },
+    );
+  }
+
+  /** On which side of their star the people on the path have their names, while all orbits are visible. */
+  private nameSides(people: PlacedPerson[]) {
+    const placed = new Map(people.map((person) => [person.id, person]));
+    const pixels = this.pixelsPerUnit();
+    return placeNames(
+      (this.around?.path?.people ?? []).map(({ id, name }) => {
+        const { x, y, size } = placed.get(id)!;
+        return { id, name, x: x * pixels, y: -y * pixels, radius: this.dotSize(id, size) + NAME_MARGIN };
+      }),
+    );
   }
 
   private duration() {

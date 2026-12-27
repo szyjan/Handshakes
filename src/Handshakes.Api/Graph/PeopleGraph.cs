@@ -79,10 +79,11 @@ public class PeopleGraph
         return place >= 0 ? place : null;
     }
 
-    public static async Task<PeopleGraph> LoadAsync(HandshakesDb db, CancellationToken cancel = default)
+    /// <summary>
+    /// Reads the graph. Call this inside a transaction, so that a change between the queries cannot give links to unknown people.
+    /// </summary>
+    public static async Task<PeopleGraph> ReadAsync(HandshakesDb db, CancellationToken cancel = default)
     {
-        // One transaction, so that a change between the queries cannot give links to unknown people.
-        await using var transaction = await db.Database.BeginTransactionAsync(cancel);
         var people = await db.People.OrderBy(p => p.Id).Select(p => new { p.Id, p.Name }).ToListAsync(cancel);
         var links = await db.Links.Select(l => new { l.PersonAId, l.PersonBId, l.Kind }).ToListAsync(cancel);
         var owner = await db.Contributors.OrderBy(c => c.Id).Select(c => c.PersonId).FirstOrDefaultAsync(cancel);
