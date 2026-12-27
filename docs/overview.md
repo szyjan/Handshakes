@@ -22,7 +22,7 @@ Included:
 - Merging two entries that turn out to be the same person.
 - A "handshakes only" switch that hides "met" links and recalculates orbits, paths and uncharted people.
 - Made-up sample data.
-- Notes, quotes, photos and news articles with a preview on each link.
+- Notes, quotes, photos and news articles with a preview on each link, each with an optional date of the event.
 - Running in the browser from the owner's computer, and also as a container (the app packed with everything it needs to run) through Rancher.
 
 Not included:
@@ -42,7 +42,7 @@ Done when the owner can:
 
 Not planned yet, but the design should not block them.
 
-- **The graph through time.** Check whether two people were connected at a given time, based on evidence. Each evidence item would have two dates: when the event happened, and when the evidence was added to the app. That separates what was true from what we knew, and when. The effect on the data is described in the [logical data model](data-model-logical.md#idea-the-graph-through-time).
+- **The graph through time.** Check whether two people were connected at a given time, based on evidence. Each evidence item already has room for two dates: when the event happened, and when the evidence was added to the app. That separates what was true from what we knew, and when. The effect on the data is described in the [logical data model](data-model-logical.md#idea-the-graph-through-time).
 
 ## Assumptions
 

@@ -47,7 +47,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 ### 7. Photos and evidence
 
 - An optional photo for each person, shown with their details.
-- Notes, quotes, photos and articles on a link. Article previews are fetched once when asked for and then stored.
+- Notes, quotes, photos and articles on a link, each with an optional event date (a day, a month or a year). Article previews are fetched once when asked for and then stored.
 - **Check:** a person's photo and each kind of evidence can be added, opened and removed. A failed preview still saves the link to the article. Backup and restore bring photos back, and a backup made in step 6 still restores.
 
 ### 8. Merging two people

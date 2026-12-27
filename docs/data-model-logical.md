@@ -39,6 +39,8 @@ People, links and evidence also record their source, who added them, when they w
 
 ### Evidence by type
 
+Every type may also have an event date: when the documented event happened. It can be a full date, a month or just a year.
+
 | Type | Must have | May have |
 | :- | :- | :- |
 | Note | text | |
@@ -66,26 +68,27 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 ### Evidence
 
 8. Each evidence item belongs to one link.
-9. A picture belongs to one person or one evidence item, and is deleted with it. A person has at most one photo, and it does not count as evidence.
+9. The event date is the date of the event itself, not the date an article was published or the evidence was added.
+10. A picture belongs to one person or one evidence item, and is deleted with it. A person has at most one photo, and it does not count as evidence.
 
 ### Sources and imports
 
-10. Within one source, an ID points to one person. A person can have IDs from many sources, and several from the same source after a merge. If a known ID arrives with a different name than last time, the owner must confirm it is still the same person. Until then, that row and its links are not imported.
-11. Importing again adds what is new. It shows differences instead of overwriting them. Deleted people and links show up as new again, and the owner can untick them.
-12. Link rows whose two ends are now the same person are skipped and listed.
+11. Within one source, an ID points to one person. A person can have IDs from many sources, and several from the same source after a merge. If a known ID arrives with a different name than last time, the owner must confirm it is still the same person. Until then, that row and its links are not imported.
+12. Importing again adds what is new. It shows differences instead of overwriting them. Deleted people and links show up as new again, and the owner can untick them.
+13. Link rows whose two ends are now the same person are skipped and listed.
 
 ### Merging two people
 
-13. The owner chooses which person is kept. Their name and description stay unless the owner changes them. Their photo stays too. If they have none, they get the other person's photo. If both have one, the preview shows which photo will be removed.
-14. Links, import identities and the contributor connection move to the kept person. If both entries belong to different contributors, the merge is refused.
-15. If both people were linked to the same third person, one link remains with the evidence of both. If only one was a handshake, that link stays. Otherwise the older one stays. It keeps its own source, contributor and dates.
-16. A link between the two merged people is removed with its evidence. The preview lists that evidence.
-17. A merge happens completely or not at all.
+14. The owner chooses which person is kept. Their name and description stay unless the owner changes them. Their photo stays too. If they have none, they get the other person's photo. If both have one, the preview shows which photo will be removed.
+15. Links, import identities and the contributor connection move to the kept person. If both entries belong to different contributors, the merge is refused.
+16. If both people were linked to the same third person, one link remains with the evidence of both. If only one was a handshake, that link stays. Otherwise the older one stays. It keeps its own source, contributor and dates.
+17. A link between the two merged people is removed with its evidence. The preview lists that evidence.
+18. A merge happens completely or not at all.
 
 ### Contributors
 
-18. In the first version there is one contributor, the owner. This is not a login: it only records who added what.
-19. The person connected to the contributor is the main person when the app opens for the first time.
+19. In the first version there is one contributor, the owner. This is not a login: it only records who added what.
+20. The person connected to the contributor is the main person when the app opens for the first time.
 
 ## Calculated, not stored
 
@@ -97,7 +100,7 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 These can be added later without changing what is stored today:
 
-- the date an event happened, see [the graph through time](#idea-the-graph-through-time)
+- viewing the graph at a point in time, see [the graph through time](#idea-the-graph-through-time)
 - the place of a handshake
 - several names for one person and "famous" labels
 - accounts, passwords and rules on who can see or change what
@@ -113,7 +116,7 @@ This is for a later version. It would answer two different questions:
 | Needed | Today |
 | :- | :- |
 | When the evidence was added to the app | Already stored for every evidence item |
-| When the event happened, possibly only a year or a range | Not stored |
+| When the event happened | Stored when the owner fills it in |
 | Earlier versions of changed or deleted links and evidence | Not stored, and they cannot be recovered later |
 
 Points to settle when we build it:

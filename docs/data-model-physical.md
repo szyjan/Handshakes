@@ -29,6 +29,7 @@ erDiagram
 | :- | :- | :- |
 | ID | `TEXT`, a UUID version 7 made by the backend | Unique without asking the database, so data can later come from several places |
 | Date and time | `TEXT`, always UTC, using C# `DateTime` | EF Core cannot sort or compare `DateTimeOffset` values inside SQLite. The backend marks dates as UTC when reading them, so the browser shows the right local time |
+| Event date | `TEXT`: `2015`, `2015-06` or `2015-06-14` | Shows how exact the date is, without inventing a month or day. No time zone, because it is a calendar date |
 | Kind and type | `TEXT` with a fixed list of allowed words | Readable when the file is opened directly |
 
 All IDs are written by the backend in one text format, including upper or lower case, because the order of a pair is compared as text.
@@ -70,6 +71,7 @@ One table for all four types, with a check that each type has what it needs.
 | Type | TEXT | `note`, `quote`, `photo` or `article` |
 | Text | TEXT NULL | the note, the quote, the caption, or a quote from the article |
 | QuotedPerson | TEXT NULL | who said the quote, as plain text |
+| EventDate | TEXT NULL | when the documented event happened |
 | Url | TEXT NULL | web address |
 | Title, SiteName, Summary | TEXT NULL | article preview |
 | PreviewFetchedAt | TEXT NULL | empty if no preview was fetched |
@@ -132,6 +134,13 @@ CHECK (
   OR (Type = 'article' AND Url IS NOT NULL)
 )
 
+-- Evidence: the event date is a year, a month or a day
+CHECK (
+     EventDate GLOB '[0-9][0-9][0-9][0-9]'
+  OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+  OR EventDate GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+)
+
 -- People and Evidence: a picture is used once in each table
 UNIQUE (PictureId)
 ```
@@ -149,6 +158,7 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 - **Pair order:** the backend sorts the two IDs before saving a link.
 - **Merging:** done in one transaction, which means all of it is saved or none of it. The order is in [Merging in the database](#merging-in-the-database).
 - **Pictures:** the backend deletes the picture row and file when the person or evidence using them goes. It also makes sure that a person and an evidence item never share a picture, which the database cannot check across two tables. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
+- **Event date:** must be a real calendar date and not in the future. The database only checks its shape.
 - **Search name:** updated whenever the name changes. The letter "ł" needs its own rule, because removing accents does not turn it into "l".
 
 ## Merging in the database
@@ -190,4 +200,4 @@ The data folder is set in the configuration, and never sits inside the repositor
 
 ## If we move to PostgreSQL
 
-The tables stay the same. IDs would become `uuid` and dates `timestamptz`. The pair order must be checked again, because PostgreSQL may sort IDs differently from the backend.
+The tables stay the same. IDs would become `uuid` and dates `timestamptz`. The event date stays text, but its check must be rewritten, because `GLOB` only exists in SQLite. The pair order must be checked again, because PostgreSQL may sort IDs differently from the backend.
