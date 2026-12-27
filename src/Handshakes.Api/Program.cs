@@ -1,10 +1,18 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using Handshakes.Api;
 using Handshakes.Api.Data;
 using Handshakes.Api.Features;
 using Handshakes.Api.Sample;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOptions<HandshakesOptions>()
+    .BindConfiguration(HandshakesOptions.Section)
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.DataFolder),
+        "Set Handshakes:DataFolder to the folder that holds the database. The start command does this for you.");
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHandshakesDb();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
@@ -45,10 +53,12 @@ app.MapFallbackToFile("index.html", pageFiles);
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
     await Storage.PrepareAsync(app.Services);
-    if (app.Configuration.GetValue<bool>(SampleData.Setting))
+    if (app.Services.GetRequiredService<IOptions<HandshakesOptions>>().Value.SampleData)
     {
         await using var scope = app.Services.CreateAsyncScope();
-        await SampleData.AddAsync(scope.ServiceProvider.GetRequiredService<HandshakesDb>());
+        await SampleData.AddAsync(
+            scope.ServiceProvider.GetRequiredService<HandshakesDb>(),
+            scope.ServiceProvider.GetRequiredService<TimeProvider>());
     }
 }
 

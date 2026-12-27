@@ -7,7 +7,7 @@ namespace Handshakes.Api.Tests;
 /// <summary>The rules from docs/data-model-physical.md, tested against a real SQLite database.</summary>
 public sealed class DatabaseTests : IAsyncLifetime
 {
-    private static readonly DateTime Now = new(2026, 12, 27, 13, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Now = TestApp.Now;
     private readonly TestApp _app = new();
     private Guid _source, _owner;
 

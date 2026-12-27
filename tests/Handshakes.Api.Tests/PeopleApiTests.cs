@@ -12,7 +12,7 @@ public sealed class PeopleApiTests : IAsyncLifetime
     private static readonly CancellationToken Cancel = TestContext.Current.CancellationToken;
     private readonly TestApp _app = new();
 
-    public async ValueTask InitializeAsync() => await _app.WithDbAsync(db => SampleData.AddAsync(db, people: 200));
+    public async ValueTask InitializeAsync() => await _app.WithDbAsync(db => SampleData.AddAsync(db, new TestApp.StoppedClock(), people: 200));
 
     public async ValueTask DisposeAsync()
     {
@@ -85,14 +85,41 @@ public sealed class PeopleApiTests : IAsyncLifetime
 public class RestartTests
 {
     [Fact]
+    public async Task Everything_added_at_the_start_has_the_time_of_the_clock()
+    {
+        await using var app = new TestApp(sampleData: true);
+        await app.WithDbAsync(async db =>
+        {
+            DateTime[] now = [TestApp.Now];
+            Assert.Equal(now, await db.Contributors.Select(c => c.CreatedAt).Distinct().ToListAsync());
+            Assert.Equal(now, await db.Sources.Select(s => s.CreatedAt).Distinct().ToListAsync());
+            Assert.Equal(now, await db.People.Select(p => p.CreatedAt).Distinct().ToListAsync());
+            Assert.Equal(now, await db.People.Select(p => p.UpdatedAt).Distinct().ToListAsync());
+            Assert.Equal(now, await db.Links.Select(l => l.CreatedAt).Distinct().ToListAsync());
+            Assert.Equal(now, await db.Links.Select(l => l.UpdatedAt).Distinct().ToListAsync());
+        });
+        await app.DisposeAsync();
+        app.DeleteFolder();
+    }
+
+    [Fact]
+    public async Task Without_a_data_folder_the_app_says_what_to_set()
+    {
+        await using var app = new TestApp(dataFolder: "");
+        var error = Assert.ThrowsAny<Exception>(() => app.CreateClient());
+        Assert.Contains("Set Handshakes:DataFolder", error.ToString());
+        app.DeleteFolder();
+    }
+
+    [Fact]
     public async Task Deleted_sample_people_do_not_come_back()
     {
         await using var app = new TestApp();
         await app.WithDbAsync(async db =>
         {
-            await SampleData.AddAsync(db, people: 20);
+            await SampleData.AddAsync(db, new TestApp.StoppedClock(), people: 20);
             await db.People.ExecuteDeleteAsync();
-            await SampleData.AddAsync(db, people: 20);
+            await SampleData.AddAsync(db, new TestApp.StoppedClock(), people: 20);
             Assert.Equal(0, await db.People.CountAsync());
         });
         await app.DisposeAsync();

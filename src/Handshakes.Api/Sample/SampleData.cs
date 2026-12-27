@@ -6,8 +6,6 @@ namespace Handshakes.Api.Sample;
 /// <summary>Made-up people and links. The names and links are the same on every computer, the IDs are not.</summary>
 public static class SampleData
 {
-    public const string Setting = "Handshakes:SampleData";
-
     private static readonly string[] FirstNames =
         ("Zofia Hanna Maja Lena Ola Iga Ewa Nela Pola Ada Jan Adam Piotr Marek Igor Leon Filip Olek Tymon Kuba " +
          "Amir Noor Mei Kenji Aiko Diego Lucia Mateo Ines Hugo Freya Lars Nils Astrid Omar Layla Priya Arjun Chidi " +
@@ -19,14 +17,15 @@ public static class SampleData
     private static readonly string[] SurnameEnds = "ewicz omir enko ström ard ini oux ell ova ak".Split(' ');
 
     /// <summary>Fills an empty database. Does nothing if it has people, or had sample data before that was deleted.</summary>
-    public static async Task AddAsync(HandshakesDb db, int people = 10_000, CancellationToken cancel = default)
+    public static async Task AddAsync(
+        HandshakesDb db, TimeProvider time, int people = 10_000, CancellationToken cancel = default)
     {
         if (await db.People.AnyAsync(cancel) || await db.Sources.AnyAsync(s => s.Kind == SourceKind.Sample, cancel))
         {
             return;
         }
 
-        var now = DateTime.UtcNow;
+        var now = time.GetUtcNow().UtcDateTime;
         var owner = await db.Contributors.SingleAsync(cancel);
         var source = new Source { Name = "Sample data", Kind = SourceKind.Sample, CreatedAt = now };
         var everyone = Enumerable.Range(0, people).Select(i => new Person

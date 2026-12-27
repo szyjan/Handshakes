@@ -1,5 +1,8 @@
 namespace Handshakes.Api.Data;
 
+// IDs are UUIDs of version 7. They begin with the current time, so new rows go to the end of the index
+// instead of random places in it. The rest is random, so IDs stay unique without asking the database.
+
 public enum LinkKind { Handshake, Met }
 
 public enum SourceKind { Manual, Sample, Import }
