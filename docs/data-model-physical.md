@@ -11,6 +11,7 @@ erDiagram
     People ||--o{ Links : "PersonAId, PersonBId"
     Links ||--o{ Evidence : LinkId
     Pictures |o--o| Evidence : PictureId
+    Pictures |o--o| People : PictureId
     People ||--o{ ImportIdentities : PersonId
     Sources ||--o{ ImportIdentities : SourceId
     Sources ||--o{ People : SourceId
@@ -44,6 +45,7 @@ All IDs are written by the backend in one text format, including upper or lower 
 | Name | TEXT | not blank |
 | SearchName | TEXT | the name in lower case without accents, "Łódź" becomes "lodz" |
 | Description | TEXT NULL | |
+| PictureId | TEXT NULL | the person's photo, points to Pictures |
 | SourceId, AddedById | TEXT | point to Sources and Contributors |
 | CreatedAt, UpdatedAt | TEXT | |
 
@@ -129,6 +131,8 @@ CHECK (
   OR (Type = 'photo'   AND PictureId IS NOT NULL)
   OR (Type = 'article' AND Url IS NOT NULL)
 )
+
+-- People and Evidence: a picture is used once in each table
 UNIQUE (PictureId)
 ```
 
@@ -144,7 +148,7 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 
 - **Pair order:** the backend sorts the two IDs before saving a link.
 - **Merging:** done in one transaction, which means all of it is saved or none of it. The order is in [Merging in the database](#merging-in-the-database).
-- **Pictures:** the backend deletes the picture row and file when their evidence goes. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
+- **Pictures:** the backend deletes the picture row and file when the person or evidence using them goes. It also makes sure that a person and an evidence item never share a picture, which the database cannot check across two tables. It writes a new file before saving the row, and deletes a file only after the database change is saved. Startup never deletes pictures. It moves files that no row uses to `pictures-unused`, and moves nothing if the database is new or any picture file is missing. The owner can empty that folder.
 - **Search name:** updated whenever the name changes. The letter "ł" needs its own rule, because removing accents does not turn it into "l".
 
 ## Merging in the database
@@ -152,7 +156,7 @@ SQLite only enforces links between tables when foreign keys are switched on, so 
 1. Delete the link between the two people, if there is one.
 2. For each third person linked to both, choose the link that stays (the handshake if only one is, otherwise the older), move the evidence to it, and delete the other link.
 3. Point the remaining links to the kept person, and put each pair in the right order again.
-4. Move import identities and the contributor connection.
+4. Move import identities and the contributor connection. If the kept person has no photo, clear it on the other person first and then move it over.
 5. Delete the other person.
 
 ## Indexes
@@ -165,6 +169,7 @@ An index is a sorted lookup list that makes searching fast.
 | Links (PersonBId) | links of a person, from the other side |
 | Evidence (LinkId) | opening a link, and counting its evidence |
 | Evidence (PictureId), unique | one evidence item per picture |
+| People (PictureId), unique | one person per picture |
 | ImportIdentities (PersonId) | merging and deleting |
 | Contributors (PersonId), unique | one contributor per person |
 

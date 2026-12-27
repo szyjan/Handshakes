@@ -9,6 +9,7 @@ erDiagram
     PERSON ||--o{ LINK : "is one of the two people in"
     LINK ||--o{ EVIDENCE : "is documented by"
     EVIDENCE |o--o| PICTURE : "shows"
+    PERSON |o--o| PICTURE : "is shown in"
     PERSON ||--o{ IMPORT_IDENTITY : "is known in files as"
     SOURCE ||--o{ IMPORT_IDENTITY : "uses"
     SOURCE ||--o{ PERSON : "supplied"
@@ -26,10 +27,10 @@ Each link joins exactly two different people.
 
 | Entity | What it is | Facts |
 | :- | :- | :- |
-| Person | Someone in the graph | name, short description |
+| Person | Someone in the graph | name, short description, photo (optional) |
 | Link | A connection between two people | the two people, kind: handshake or met |
 | Evidence | One item that documents a link | type: note, quote, photo or article, plus the facts listed below |
-| Picture | A photo, or the preview image of an article | the image and its format |
+| Picture | A person's photo, a photo used as evidence, or the preview image of an article | the image and its format |
 | Source | Where data came from | name, kind: typed in, sample or import |
 | Import identity | The ID a person has in one source | the source, the ID, the person, the name last imported |
 | Contributor | Someone who adds data to the app | display name, and optionally which person in the graph they are |
@@ -53,7 +54,7 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 1. A person is identified by a permanent ID, never by name. Two people may have the same name.
 2. A person needs a name. Everything else is optional.
-3. Deleting a person also deletes their links, the evidence on those links and their import identities. The app lists this first.
+3. Deleting a person also deletes their links, the evidence on those links, their photo and their import identities. The app lists this first.
 
 ### Links
 
@@ -65,7 +66,7 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 ### Evidence
 
 8. Each evidence item belongs to one link.
-9. A picture belongs to one evidence item and is deleted with it.
+9. A picture belongs to one person or one evidence item, and is deleted with it. A person has at most one photo, and it does not count as evidence.
 
 ### Sources and imports
 
@@ -75,7 +76,7 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 ### Merging two people
 
-13. The owner chooses which person is kept. Their name and description stay unless the owner changes them.
+13. The owner chooses which person is kept. Their name and description stay unless the owner changes them. Their photo stays too. If they have none, they get the other person's photo. If both have one, the preview shows which photo will be removed.
 14. Links, import identities and the contributor connection move to the kept person. If both entries belong to different contributors, the merge is refused.
 15. If both people were linked to the same third person, one link remains with the evidence of both. If only one was a handshake, that link stays. Otherwise the older one stays. It keeps its own source, contributor and dates.
 16. A link between the two merged people is removed with its evidence. The preview lists that evidence.
@@ -97,6 +98,6 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 These can be added later without changing what is stored today:
 
 - the date or place of a handshake
-- several names for one person, portraits and "famous" labels
+- several names for one person and "famous" labels
 - accounts, passwords and rules on who can see or change what
 - a history of every change

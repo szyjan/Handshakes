@@ -10,7 +10,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Install the .NET 10 SDK and Node.js on D, with package caches on D.
 - Draw 10,000 made-up people and about 50,000 links with sigma.js 4: orbits 1 to 6, the distant orbit, changing the main person and a lit path. This is throwaway code.
-- Try drawing all links, and only those of the main person and the lit path. Record which one the app uses, and fix the exact sigma.js version.
+- Try drawing all links, and only those of the main person and the lit path. Also try showing photos on the dots when zoomed in. Record what the app will use, and fix the exact sigma.js version.
 - **Check:** on the owner's PC, moving and zooming feels smooth, orbits are readable and the path stands out. If not, try PixiJS.
 
 ### 2. Thin working app
@@ -44,15 +44,16 @@ Every step ends with something the owner can try. A step is finished when its ch
 - The app also backs up by itself before a database upgrade.
 - **Check:** back up, delete people, restore, and everything is back. Undo that restore. A damaged backup file is refused and changes nothing.
 
-### 7. Evidence
+### 7. Photos and evidence
 
+- An optional photo for each person, shown with their details.
 - Notes, quotes, photos and articles on a link. Article previews are fetched once when asked for and then stored.
-- **Check:** each kind can be added, opened and removed. A failed preview still saves the link to the article. Backup and restore bring photos back, and a backup made in step 6 still restores.
+- **Check:** a person's photo and each kind of evidence can be added, opened and removed. A failed preview still saves the link to the article. Backup and restore bring photos back, and a backup made in step 6 still restores.
 
 ### 8. Merging two people
 
 - Merge two entries by hand, after a preview of what will change. The app backs up first.
-- **Check:** links and evidence end up on the person who is kept. Restoring the backup undoes a wrong merge, along with anything changed since.
+- **Check:** links and evidence end up on the person who is kept, with the right photo. Restoring the backup undoes a wrong merge, along with anything changed since.
 
 ### 9. Import
 
