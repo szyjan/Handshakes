@@ -1,0 +1,130 @@
+using System.Net;
+using System.Net.Http.Json;
+using Handshakes.Api.Data;
+using Handshakes.Api.Features;
+using Handshakes.Api.Sample;
+using Microsoft.EntityFrameworkCore;
+
+namespace Handshakes.Api.Tests;
+
+public sealed class PeopleApiTests : IAsyncLifetime
+{
+    private static readonly CancellationToken Cancel = TestContext.Current.CancellationToken;
+    private readonly TestApp _app = new();
+
+    public async ValueTask InitializeAsync() => await _app.WithDbAsync(db => SampleData.AddAsync(db, people: 200));
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        _app.DeleteFolder();
+    }
+
+    private async Task<PeoplePage> GetAsync(string address) =>
+        (await _app.CreateClient().GetFromJsonAsync<PeoplePage>(address, Cancel))!;
+
+    [Fact]
+    public async Task Pages_cover_everyone_once_in_order_of_name()
+    {
+        var first = await GetAsync("/api/people?limit=120");
+        var second = await GetAsync("/api/people?offset=120&limit=120");
+        var all = first.People.Concat(second.People).ToList();
+
+        Assert.Equal(200, first.Total);
+        Assert.Equal(200, all.Select(p => p.Id).Distinct().Count());
+        var names = all.Select(p => SearchName.From(p.Name)).ToList();
+        Assert.Equal(names.Order(StringComparer.Ordinal), names);
+    }
+
+    [Fact]
+    public async Task Link_counts_include_both_sides_of_a_link()
+    {
+        var page = await GetAsync("/api/people?limit=200");
+        await _app.WithDbAsync(async db => Assert.Equal(2 * await db.Links.CountAsync(), page.People.Sum(p => p.LinkCount)));
+    }
+
+    [Theory]
+    [InlineData("limit=0")]
+    [InlineData("limit=201")]
+    [InlineData("offset=-1")]
+    [InlineData("limit=abc")]
+    [InlineData("limit=10%0A;DROP TABLE People")]
+    public async Task Bad_paging_is_refused(string query)
+    {
+        var answer = await _app.CreateClient().GetAsync($"/api/people?{query}", Cancel);
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+    }
+
+    [Fact]
+    public async Task Another_host_name_is_refused()
+    {
+        // Otherwise a website could point its own name at this computer and read the graph from the browser.
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/people") { Headers = { Host = "example.com" } };
+        var answer = await _app.CreateClient().SendAsync(request, Cancel);
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/people/someone")]
+    public async Task The_page_is_served_and_never_kept_by_the_browser(string address)
+    {
+        var answer = await _app.CreateClient().GetAsync(address, Cancel);
+        Assert.Contains("<title>Handshakes</title>", await answer.Content.ReadAsStringAsync(Cancel));
+        Assert.True(answer.Headers.CacheControl?.NoCache);
+    }
+
+    [Fact]
+    public async Task An_unknown_api_address_is_not_answered_with_the_page()
+    {
+        var answer = await _app.CreateClient().GetAsync("/api/nothing", Cancel);
+        Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
+    }
+}
+
+public class RestartTests
+{
+    [Fact]
+    public async Task Deleted_sample_people_do_not_come_back()
+    {
+        await using var app = new TestApp();
+        await app.WithDbAsync(async db =>
+        {
+            await SampleData.AddAsync(db, people: 20);
+            await db.People.ExecuteDeleteAsync();
+            await SampleData.AddAsync(db, people: 20);
+            Assert.Equal(0, await db.People.CountAsync());
+        });
+        await app.DisposeAsync();
+        app.DeleteFolder();
+    }
+
+    [Fact]
+    public async Task People_are_still_there_after_a_restart_and_samples_are_not_added_twice()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        PeoplePage before, after;
+        await using var first = new TestApp(sampleData: true);
+        before = (await first.CreateClient().GetFromJsonAsync<PeoplePage>("/api/people", cancel))!;
+        await first.DisposeAsync();
+
+        await using var second = new TestApp(first.Folder, sampleData: true);
+        after = (await second.CreateClient().GetFromJsonAsync<PeoplePage>("/api/people", cancel))!;
+        await second.DisposeAsync();
+        second.DeleteFolder();
+
+        Assert.Equal(10_000, before.Total);
+        Assert.Equal(before.Total, after.Total);
+        Assert.Equal(before.People, after.People);
+    }
+
+    [Fact]
+    public async Task A_new_database_without_sample_data_is_empty()
+    {
+        await using var app = new TestApp();
+        var page = await app.CreateClient().GetFromJsonAsync<PeoplePage>("/api/people", TestContext.Current.CancellationToken);
+        await app.DisposeAsync();
+        app.DeleteFolder();
+        Assert.Equal(0, page!.Total);
+    }
+}

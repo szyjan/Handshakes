@@ -7,3 +7,17 @@ CLAUDE.local.md
 .env
 .env.*
 !.env.example
+
+# Build output
+bin/
+obj/
+node_modules/
+src/Handshakes.Api/wwwroot/
+
+# Data never belongs in the repository
+*.db
+*.db-shm
+*.db-wal
+
+# Settings for this computer only
+local-env.cmd

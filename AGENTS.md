@@ -32,7 +32,19 @@ Read these before planning work, and keep them current:
 
 ## Commands
 
-None yet. When the project has them, list the exact commands to install, run, test and lint.
+On Windows, both run from the repository folder and install what is missing:
+
+- `start.cmd`: build, then serve the app at http://localhost:5080 with 10,000 made-up people
+- `test.cmd`: every check, backend and frontend
+
+Separately, on any system:
+
+- Backend: `dotnet build`, `dotnet test`
+- Frontend, in `web/`: `npm ci`, `npm run build`, `npm test`, and `npm run dev` for a page that reloads while you edit (the backend must be running)
+- After changing the API: `dotnet build` writes `web/api/handshakes.json`, then `npm run api-types` in `web/` updates the frontend's types. Commit both files.
+- After changing the database classes: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Handshakes.Api --output-dir Data/Migrations`. The setting `Handshakes__DataFolder` must be set to any folder. Never edit a migration that is on `main`.
+
+Settings that belong to one computer, such as tool paths, go in `local-env.cmd`, which git ignores and both commands load.
 
 ## Rules
 

@@ -66,7 +66,7 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 
 ## How the parts work together
 
-The frontend asks the backend for orbits, paths and details. The backend keeps all links in memory to search them quickly, and SQLite holds the lasting copy. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models.
+The frontend asks the backend for orbits, paths and details. The backend keeps all links in memory to search them quickly, and SQLite holds the lasting copy. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models.
 
 ## Words we use
 

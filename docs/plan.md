@@ -11,6 +11,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 - Install the .NET 10 SDK and Node.js on D, with package caches on D.
 - Draw 10,000 made-up people and about 50,000 links with sigma.js 4: orbits 1 to 6, the distant orbit, changing the main person and a lit path. This is throwaway code.
 - Try drawing all links, and only those of the main person and the lit path. Also try showing photos on the dots when zoomed in. Record what the app will use, and fix the exact sigma.js version.
+- **Result:** sigma.js 4.1.4 stays. Draw only the main person's links and the lit path, because all links together look like a tangle. Photos on the dots work. The limit on crowded orbits is for readability, not speed.
 - **Check:** on the owner's PC, moving and zooming feels smooth, orbits are readable and the path stands out. If not, try PixiJS.
 
 ### 2. Thin working app

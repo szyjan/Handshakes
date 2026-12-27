@@ -2,7 +2,7 @@
 
 How the data is stored: one SQLite database file, and a folder of pictures beside it. What the data means, and the rules behind it, are in [data-model-logical.md](data-model-logical.md).
 
-Until step 2 of the [plan](plan.md) is built, this is a design. After that, the EF Core migrations in the code are the exact truth, and this page must match them.
+People, Links, Sources and Contributors are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. Evidence, Pictures, ImportIdentities and `People.PictureId` are still a design, and arrive with the [plan](plan.md) step that needs them.
 
 ## Diagram
 
@@ -195,6 +195,8 @@ An index is a sorted lookup list that makes searching fast.
 | People (PictureId), unique | one person per picture |
 | ImportIdentities (PersonId) | merging and deleting |
 | Contributors (PersonId), unique | one contributor per person |
+
+EF Core also adds an index for each column that points to Sources or Contributors.
 
 There is no index on `SearchName`, because searching for part of a name has to read every name anyway. That is fast enough for about 10,000 people.
 
