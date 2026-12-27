@@ -21,10 +21,10 @@ const MAIN_SIZE = 15;
 /** The main person, orbits 1 to 7 and the uncharted ring. */
 const RINGS: Ring[] = [
   { radius: 0, band: 0, color: "#ffffff", dotSize: MAIN_SIZE },
-  { radius: 120, band: 22, color: "#ffd166", dotSize: 7 },
-  { radius: 220, band: 15, color: "#ffa95c", dotSize: 5 },
-  { radius: 320, band: 15, color: "#ff7f7f", dotSize: 4.2 },
-  { radius: 420, band: 15, color: "#e07be0", dotSize: 3.6 },
+  { radius: 138, band: 20, color: "#ffd166", dotSize: 7 },
+  { radius: 235, band: 15, color: "#ffa95c", dotSize: 5 },
+  { radius: 330, band: 15, color: "#ff7f7f", dotSize: 4.2 },
+  { radius: 425, band: 15, color: "#e07be0", dotSize: 3.6 },
   { radius: 520, band: 15, color: "#9b8cff", dotSize: 3.2 },
   { radius: 620, band: 15, color: "#5aa9ff", dotSize: 3 },
   { radius: 730, band: 18, color: "#8fa0c4", dotSize: 3.2 },

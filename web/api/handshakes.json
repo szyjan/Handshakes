@@ -13,6 +13,14 @@
         "operationId": "ListPeople",
         "parameters": [
           {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
             "name": "offset",
             "in": "query",
             "schema": {
@@ -74,6 +82,13 @@
             }
           },
           {
+            "name": "targetPersonId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "handshakesOnly",
             "in": "query",
             "schema": {
@@ -125,7 +140,8 @@
           "main",
           "orbits",
           "links",
-          "uncharted"
+          "uncharted",
+          "path"
         ],
         "type": "object",
         "properties": {
@@ -153,6 +169,16 @@
           },
           "uncharted": {
             "$ref": "#/components/schemas/UnchartedPeople"
+          },
+          "path": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PathToTarget"
+              }
+            ]
           }
         }
       },
@@ -265,6 +291,35 @@
             "items": {
               "$ref": "#/components/schemas/GraphPerson"
             }
+          }
+        }
+      },
+      "PathToTarget": {
+        "required": [
+          "target",
+          "people",
+          "links",
+          "othersExist"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/GraphPerson"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphPerson"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphLink"
+            }
+          },
+          "othersExist": {
+            "type": "boolean"
           }
         }
       },

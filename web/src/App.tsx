@@ -4,7 +4,8 @@ import { number } from "./format";
 import { GraphCanvas } from "./graph/GraphCanvas";
 import { DISTANT, ring, UNCHARTED } from "./graph/layout";
 import { useMainPersonId } from "./mainPerson";
-import { PeopleList } from "./people/PeopleList";
+import { PathDetails } from "./PathDetails";
+import { PersonSearch } from "./people/PersonSearch";
 
 export function App() {
   const { id: mainPersonId, choose, confirm, forget } = useMainPersonId();
@@ -14,11 +15,11 @@ export function App() {
   const [graph, setGraph] = useState<GraphAround>();
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<GraphPerson>();
-  const [listOpen, setListOpen] = useState(false);
+  const targetPersonId = selected?.id;
 
   useEffect(() => {
     const abort = new AbortController();
-    getGraph({ mainPersonId, handshakesOnly, showUncharted }, abort.signal).then(
+    getGraph({ mainPersonId, targetPersonId, handshakesOnly, showUncharted }, abort.signal).then(
       (answer) => {
         if (abort.signal.aborted) return;
         if (answer === "unknown") {
@@ -26,6 +27,8 @@ export function App() {
           return;
         }
         setGraph(answer);
+        // Someone who is not in the graph any more, or who is the main person, has no path to show.
+        if (!answer.path || answer.path.target.id === answer.main?.id) setSelected(undefined);
         setFailed(false);
         if (answer.main) confirm(answer.main.id);
       },
@@ -34,7 +37,7 @@ export function App() {
       },
     );
     return () => abort.abort();
-  }, [mainPersonId, handshakesOnly, showUncharted, attempt, confirm, forget]);
+  }, [mainPersonId, targetPersonId, handshakesOnly, showUncharted, attempt, confirm, forget]);
 
   const makeMain = (person: GraphPerson) => {
     choose(person.id);
@@ -55,6 +58,7 @@ export function App() {
         {graph && !graph.main && <p>There is nobody in this graph yet.</p>}
         {graph?.main && (
           <>
+            <PersonSearch onSelect={setSelected} />
             <section aria-label="Main person">
               <h2>Main person</h2>
               <p className="person">{graph.main.name}</p>
@@ -63,7 +67,11 @@ export function App() {
               <section aria-label="Selected person">
                 <h2>Selected person</h2>
                 <p className="person">{selected.name}</p>
-                <button onClick={() => makeMain(selected)}>Make main person</button>
+                {graph.path?.target.id === selected.id && <PathDetails main={graph.main} path={graph.path} />}
+                <div className="buttons">
+                  <button onClick={() => makeMain(selected)}>Make main person</button>
+                  <button onClick={() => setSelected(undefined)}>Clear</button>
+                </div>
               </section>
             )}
             <section>
@@ -89,16 +97,10 @@ export function App() {
               </p>
             </section>
             <Orbits graph={graph} />
-            <section>
-              <button aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
-                {listOpen ? "Hide the list of people" : "Choose from a list"}
-              </button>
-              {listOpen && <PeopleList onSelect={setSelected} />}
-            </section>
           </>
         )}
       </aside>
-      {graph?.main && <GraphCanvas graph={graph} selectedId={selected?.id} onSelect={setSelected} />}
+      {graph?.main && <GraphCanvas graph={graph} onSelect={setSelected} />}
     </div>
   );
 }

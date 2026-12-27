@@ -3,6 +3,8 @@ import type { components, paths } from "./schema";
 
 export type PeoplePage = components["schemas"]["PeoplePage"];
 export type GraphAround = components["schemas"]["GraphAround"];
+export type GraphLink = components["schemas"]["GraphLink"];
+export type PathToTarget = components["schemas"]["PathToTarget"];
 export type GraphPerson = components["schemas"]["GraphPerson"];
 
 const client = createClient<paths>({
@@ -11,8 +13,14 @@ const client = createClient<paths>({
   fetch: (request) => window.fetch(request),
 });
 
-export async function listPeople(offset: number, limit: number, signal: AbortSignal): Promise<PeoplePage> {
-  const { data, response } = await client.GET("/api/people", { params: { query: { offset, limit } }, signal });
+/** One page of the people whose name has every word of this text in it. */
+export async function findPeople(
+  name: string,
+  offset: number,
+  limit: number,
+  signal: AbortSignal,
+): Promise<PeoplePage> {
+  const { data, response } = await client.GET("/api/people", { params: { query: { name, offset, limit } }, signal });
   if (!data) {
     throw new Error(`The server answered with status ${response.status}.`);
   }
@@ -22,6 +30,8 @@ export async function listPeople(offset: number, limit: number, signal: AbortSig
 export interface GraphQuery {
   /** Without it, the server chooses the main person. */
   mainPersonId?: string;
+  /** The person to find the shortest path to. */
+  targetPersonId?: string;
   handshakesOnly: boolean;
   showUncharted: boolean;
 }

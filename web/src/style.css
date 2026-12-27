@@ -147,7 +147,48 @@ td:last-child {
   font-variant-numeric: tabular-nums;
 }
 
-nav {
+input[type="search"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #111a2c;
+  color: inherit;
+  font: inherit;
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  text-align: left;
+}
+
+.path {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.path small {
+  color: var(--link);
+}
+
+small,
+.quiet {
+  color: var(--quiet);
+}
+
+nav,
+.buttons {
   display: flex;
   gap: 0.5rem;
   margin-top: 1rem;
@@ -161,17 +202,6 @@ button {
   color: inherit;
   font: inherit;
   cursor: pointer;
-}
-
-button.name {
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-
-button.name:hover {
-  text-decoration: underline;
 }
 
 button:disabled {

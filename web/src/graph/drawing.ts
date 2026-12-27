@@ -1,12 +1,16 @@
 import Graph from "graphology";
 import Sigma from "sigma";
-import type { GraphAround } from "../api/client";
+import type { GraphAround, GraphLink } from "../api/client";
 import { DISTANT, placePeople, ring, UNCHARTED } from "./layout";
 
 const GLIDE_MS = 650;
 /** Half the width of the drawing, in its own units, and the empty edge around it in pixels. */
 const HALF_WIDTH = ring(UNCHARTED).radius + 30;
 const PADDING = 20;
+const PATH_DOT = 8;
+/** The links of a path appear one after another, but a long path must not take longer than this in total. */
+const REVEAL_STEP_MS = 200;
+const REVEAL_MS = 1400;
 const LINK_COLORS = { handshake: "#ffd166", met: "#5cc8ff" };
 
 interface PersonOnScreen {
@@ -16,13 +20,26 @@ interface PersonOnScreen {
   color: string;
   label: string;
   opacity: number;
-  labelVisibility: "auto" | "visible";
-  labelPosition: "left" | "right" | "below";
+  labelVisibility: "auto" | "visible" | "hidden";
+  labelPosition: "left" | "right" | "above" | "below";
   zIndex: number;
 }
 
 interface LinkOnScreen {
   color: string;
+  size: number;
+  opacity: number;
+  depth: "edges" | "topEdges";
+}
+
+const linkKey = (link: GraphLink) => [link.from, link.to].sort().join(" ");
+
+/** On a path that runs sideways, names beside the dots would cover each other. So they take turns above and below. */
+function namePosition(orbit: number, x: number, y: number) {
+  if (Math.abs(y) < Math.abs(x) / 2) {
+    return orbit % 2 === 0 ? "above" : "below";
+  }
+  return x < 0 ? "left" : "right";
 }
 
 /** Draws the graph with sigma. It lives as long as the page part it draws in, and only changes when it is told to. */
@@ -33,7 +50,7 @@ export class Drawing {
   private glide = 0;
   private around: GraphAround | undefined;
   private main: string | undefined;
-  private selected: string | undefined;
+  private reveal = 0;
 
   constructor(container: HTMLElement, onSelect: (person: { id: string; name: string } | undefined) => void) {
     this.sigma = new Sigma(this.graph, container, {
@@ -58,7 +75,14 @@ export class Drawing {
             backdropShadowColor: "rgba(0,0,0,.6)",
           },
         ],
-        edges: [{ size: 1, color: { attribute: "color" }, opacity: 0.5 }],
+        edges: [
+          {
+            size: { attribute: "size" },
+            color: { attribute: "color" },
+            opacity: { attribute: "opacity" },
+            depth: { attribute: "depth" },
+          },
+        ],
       },
       settings: {
         itemSizesReference: "screen",
@@ -84,56 +108,84 @@ export class Drawing {
 
   show(around: GraphAround) {
     cancelAnimationFrame(this.glide);
+    window.clearTimeout(this.reveal);
     const before = new Map(this.graph.mapNodes((id, { x, y }) => [id, { x, y }] as const));
     const people = placePeople(around, this.pixelsPerUnit());
     const newMain = this.main !== around.main?.id;
     this.around = around;
     this.main = around.main?.id;
 
+    const path = around.path?.links ?? [];
+    const onPath = new Set(around.path?.people.map((person) => person.id));
+    const target = around.path?.target.id;
+
     this.graph.clear();
     for (const { id, name, orbit, x, y, size } of people) {
       this.graph.addNode(id, {
         ...(before.get(id) ?? { x, y }),
-        size,
+        size: this.dotSize(id, size),
         color: ring(orbit).color,
         label: name,
-        opacity: orbit === UNCHARTED ? 0.5 : 1,
-        labelVisibility: "auto",
-        labelPosition: orbit === 0 ? "below" : x < 0 ? "left" : "right",
-        zIndex: orbit === 0 ? 2 : orbit === 1 ? 1 : 0,
+        opacity: onPath.has(id) || id === target ? 1 : path.length > 0 ? 0.25 : orbit === UNCHARTED ? 0.5 : 1,
+        labelVisibility:
+          orbit === 0 || onPath.has(id) || id === target ? "visible" : path.length > 0 ? "hidden" : "auto",
+        labelPosition: orbit === 0 ? "below" : onPath.has(id) ? namePosition(orbit, x, y) : x < 0 ? "left" : "right",
+        zIndex: orbit === 0 || onPath.has(id) || id === target ? 2 : orbit === 1 ? 1 : 0,
       });
     }
-    for (const { from, to, kind } of around.links) {
-      this.graph.addEdge(from, to, { color: LINK_COLORS[kind] });
+    for (const link of around.links) {
+      this.graph.addEdgeWithKey(linkKey(link), link.from, link.to, {
+        color: LINK_COLORS[link.kind],
+        size: 1,
+        opacity: path.length > 0 ? 0.12 : 0.5,
+        depth: "edges",
+      });
     }
-    this.markSelected();
 
     if (newMain) {
       void this.sigma.getCamera().animate({ x: 0.5, y: 0.5, ratio: 1 }, { duration: this.duration() });
     }
+    this.lightUp(path, newMain && before.size > 0 ? this.duration() : 0);
     this.moveTo(new Map(people.map(({ id, x, y }) => [id, { x, y }])), before);
-  }
-
-  /** Keeps the name of the selected person visible. */
-  select(id: string | undefined) {
-    if (this.selected && this.graph.hasNode(this.selected)) {
-      this.graph.setNodeAttribute(this.selected, "labelVisibility", "auto");
-    }
-    this.selected = id;
-    this.markSelected();
   }
 
   close() {
     cancelAnimationFrame(this.glide);
+    window.clearTimeout(this.reveal);
     this.sigma.kill();
   }
 
-  private markSelected() {
-    for (const id of [this.main, this.selected]) {
-      if (id && this.graph.hasNode(id)) {
-        this.graph.setNodeAttribute(id, "labelVisibility", "visible");
+  /** Lets the links of the path appear one after another, starting at the main person. */
+  private lightUp(path: GraphLink[], delay: number) {
+    const step = this.duration() === 0 ? 0 : Math.min(REVEAL_STEP_MS, REVEAL_MS / path.length);
+    const showNext = (next: number) => {
+      const link = path[next];
+      if (!link) {
+        return;
       }
+      this.graph.mergeEdgeWithKey(linkKey(link), link.from, link.to, {
+        color: LINK_COLORS[link.kind],
+        size: 4,
+        opacity: 1,
+        depth: "topEdges",
+      });
+      if (step === 0) {
+        showNext(next + 1);
+      } else {
+        this.reveal = window.setTimeout(() => showNext(next + 1), step);
+      }
+    };
+    if (delay === 0) {
+      showNext(0);
+    } else {
+      this.reveal = window.setTimeout(() => showNext(0), delay);
     }
+  }
+
+  /** People on the path stand out. */
+  private dotSize(id: string, size: number) {
+    const stands = this.around?.path?.target.id === id || this.around?.path?.people.some((person) => person.id === id);
+    return stands ? Math.max(size, PATH_DOT) : size;
   }
 
   /** While all orbits are visible. */
@@ -147,7 +199,7 @@ export class Drawing {
       return;
     }
     const sizes = new Map(placePeople(this.around, this.pixelsPerUnit()).map(({ id, size }) => [id, size]));
-    this.graph.updateEachNodeAttributes((id, person) => ({ ...person, size: sizes.get(id) ?? person.size }), {
+    this.graph.updateEachNodeAttributes((id, person) => ({ ...person, size: this.dotSize(id, sizes.get(id) ?? person.size) }), {
       attributes: ["size"],
     });
   }
@@ -158,7 +210,11 @@ export class Drawing {
 
   private moveTo(places: Map<string, { x: number; y: number }>, before: Map<string, { x: number; y: number }>) {
     const start = performance.now();
-    const duration = this.duration();
+    const moves = [...places].some(([id, to]) => {
+      const from = before.get(id);
+      return from !== undefined && (from.x !== to.x || from.y !== to.y);
+    });
+    const duration = moves ? this.duration() : 0;
     const step = () => {
       const time = duration === 0 ? 1 : Math.min(1, (performance.now() - start) / duration);
       const eased = 1 - (1 - time) ** 3;

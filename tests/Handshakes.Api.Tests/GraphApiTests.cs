@@ -37,6 +37,7 @@ public sealed class GraphApiTests : IAsyncDisposable
             var owner = await db.Contributors.SingleAsync(Cancel);
             people.AddRange(Enumerable.Range(0, count).Select(i => new Person
             {
+                Id = OrbitsTests.Id(i),
                 Name = $"Person {i}",
                 SourceId = source.Id,
                 AddedById = owner.Id,
@@ -113,6 +114,50 @@ public sealed class GraphApiTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_path_shows_everyone_on_it_even_on_a_crowded_orbit()
+    {
+        // 130 people around the main person, and behind number 130 a chain of ten.
+        var people = await SaveAsync(141, [
+            .. Enumerable.Range(1, 130).Select(i => (0, i, LinkKind.Handshake)),
+            .. Enumerable.Range(130, 10).Select(i => (i, i + 1, LinkKind.Met)),
+        ]);
+        var before = await GetAsync($"mainPersonId={people[0].Id}");
+        Assert.DoesNotContain(people[130].Id, before.Orbits[0].People.Select(p => p.Id));
+
+        var graph = await GetAsync($"mainPersonId={people[0].Id}&targetPersonId={people[140].Id}");
+
+        int[] expected = [0, .. Enumerable.Range(130, 11)];
+        Assert.Equal(expected.Select(i => people[i].Id), graph.Path!.People.Select(p => p.Id));
+        Assert.Equal(new GraphPerson(people[140].Id, "Person 140"), graph.Path.Target);
+        Assert.Equal([LinkKind.Handshake, .. Enumerable.Repeat(LinkKind.Met, 10)], graph.Path.Links.Select(l => l.Kind));
+        Assert.Equal(graph.Path.People.Skip(1).Select(p => p.Id), graph.Path.Links.Select(l => l.To));
+        Assert.False(graph.Path.OthersExist);
+
+        var drawn = graph.Orbits.SelectMany(o => o.People).Append(graph.Main!).ToHashSet();
+        Assert.All(graph.Path.People, p => Assert.Contains(p, drawn));
+        Assert.Equal(GraphEndpoints.OrbitLimits[0], graph.Orbits[0].People.Count);
+    }
+
+    [Fact]
+    public async Task Without_a_known_path_the_target_is_still_shown()
+    {
+        var people = await SaveAsync(3, (0, 1, LinkKind.Handshake));
+
+        var graph = await GetAsync($"mainPersonId={people[0].Id}&targetPersonId={people[2].Id}");
+
+        Assert.Empty(graph.Path!.People);
+        Assert.Equal([graph.Path.Target], graph.Uncharted.People);
+    }
+
+    [Fact]
+    public async Task There_is_no_path_without_a_target_or_to_an_unknown_person()
+    {
+        await SaveAsync(2, (0, 1, LinkKind.Handshake));
+        Assert.Null((await GetAsync()).Path);
+        Assert.Null((await GetAsync($"targetPersonId={Guid.NewGuid()}")).Path);
+    }
+
+    [Fact]
     public async Task An_unknown_person_is_not_found()
     {
         await SaveAsync(1);
@@ -129,6 +174,8 @@ public sealed class GraphApiTests : IAsyncDisposable
     [InlineData("mainPersonId={0}x")]
     [InlineData("mainPersonId={0}%00")]
     [InlineData("mainPersonId={0}';DROP TABLE People")]
+    [InlineData("targetPersonId=junk")]
+    [InlineData("targetPersonId={0}%0A")]
     [InlineData("handshakesOnly=perhaps")]
     public async Task Bad_values_are_refused(string query)
     {

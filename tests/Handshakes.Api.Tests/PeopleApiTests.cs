@@ -49,10 +49,51 @@ public sealed class PeopleApiTests : IAsyncLifetime
     [InlineData("offset=-1")]
     [InlineData("limit=abc")]
     [InlineData("limit=10%0A;DROP TABLE People")]
+    [InlineData("name=%EF%BF%BE")]
+    [InlineData("name=12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901")]
     public async Task Bad_paging_is_refused(string query)
     {
         var answer = await _app.CreateClient().GetAsync($"/api/people?{query}", Cancel);
         Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("lodz")]
+    [InlineData("ŁÓDŹ")]
+    [InlineData(" Łodz\n")]
+    public async Task Search_ignores_accents_and_upper_case(string name)
+    {
+        var page = await GetAsync($"/api/people?name={Uri.EscapeDataString(name)}&limit=200");
+        Assert.Equal(50, page.Total);
+        Assert.Equal(50, page.People.Count);
+        Assert.All(page.People, p => Assert.Contains("Łódz", p.Name));
+    }
+
+    [Fact]
+    public async Task Search_finds_words_in_any_order_and_starts_with_names_that_begin_with_the_text()
+    {
+        Assert.Equal(["Zofia Łódzewicz"], (await GetAsync("/api/people?name=lodz+zof")).People.Select(p => p.Name));
+
+        var names = (await GetAsync("/api/people?name=ma&limit=200")).People.Select(p => p.Name).ToList();
+        var starting = names.TakeWhile(n => n.StartsWith("Ma")).ToList();
+        Assert.NotEmpty(starting);
+        Assert.NotEqual(names.Count, starting.Count);
+        Assert.DoesNotContain(names.Skip(starting.Count), n => n.StartsWith("Ma"));
+    }
+
+    [Theory]
+    [InlineData("%25")]
+    [InlineData("_")]
+    [InlineData("")]
+    [InlineData("%20")]
+    [InlineData("%CC%81")]
+    [InlineData("lodz%00")]
+    [InlineData("'%20OR%201=1--")]
+    [InlineData("lodz';DROP%20TABLE%20People;--")]
+    public async Task Search_text_has_no_special_meaning(string name)
+    {
+        Assert.Equal(0, (await GetAsync($"/api/people?name={name}")).Total);
+        Assert.Equal(200, (await GetAsync("/api/people")).Total);
     }
 
     [Fact]

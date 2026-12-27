@@ -45,6 +45,7 @@ export interface components {
             orbits: components["schemas"]["Orbit"][];
             links: components["schemas"]["GraphLink"][];
             uncharted: components["schemas"]["UnchartedPeople"];
+            path: null | components["schemas"]["PathToTarget"];
         };
         GraphLink: {
             /** Format: uuid */
@@ -78,6 +79,12 @@ export interface components {
             total: number;
             people: components["schemas"]["GraphPerson"][];
         };
+        PathToTarget: {
+            target: components["schemas"]["GraphPerson"];
+            people: components["schemas"]["GraphPerson"][];
+            links: components["schemas"]["GraphLink"][];
+            othersExist: boolean;
+        };
         PeoplePage: {
             /** Format: int32 */
             total: number;
@@ -108,6 +115,7 @@ export interface operations {
     ListPeople: {
         parameters: {
             query?: {
+                name?: string;
                 offset?: number;
                 limit?: number;
             };
@@ -141,6 +149,7 @@ export interface operations {
         parameters: {
             query?: {
                 mainPersonId?: string;
+                targetPersonId?: string;
                 handshakesOnly?: boolean;
                 showUncharted?: boolean;
             };

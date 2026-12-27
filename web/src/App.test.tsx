@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { GraphAround } from "./api/client";
+import type { GraphAround, PeoplePage } from "./api/client";
 import { App } from "./App";
 
 // The test browser has no WebGL, so the drawing is replaced by a list of the names it would draw.
@@ -18,15 +18,23 @@ vi.mock("./graph/GraphCanvas", () => ({
 
 let requests: URL[] = [];
 
+const everyone = { ada: "Ada", ben: "Ben", cleo: "Cleo" };
+
 /** Ada and Ben know each other. Cleo has no path to them. */
 function answer(address: URL): Response {
+  if (address.pathname === "/api/people") {
+    const people = Object.entries(everyone)
+      .filter(([id]) => id.includes(address.searchParams.get("name")!))
+      .map(([id, name]) => ({ id, name, description: null, linkCount: 1 }));
+    return Response.json({ total: people.length, people } satisfies PeoplePage);
+  }
   requests.push(address);
-  const everyone = { ada: "Ada", ben: "Ben", cleo: "Cleo" };
   const id = (address.searchParams.get("mainPersonId") ?? "ada") as keyof typeof everyone;
   if (!(id in everyone)) {
     return new Response(null, { status: id === ("junk" as string) ? 400 : 404 });
   }
   const other = id === "ada" ? "ben" : "ada";
+  const target = address.searchParams.get("targetPersonId") as keyof typeof everyone | null;
   const uncharted = address.searchParams.get("showUncharted") === "true" ? [{ id: "cleo", name: "Cleo" }] : [];
   return Response.json({
     main: { id, name: everyone[id] },
@@ -37,6 +45,15 @@ function answer(address: URL): Response {
     })),
     links: [{ from: id, to: other, kind: "handshake" }],
     uncharted: { total: 1, people: uncharted },
+    path:
+      target && target in everyone
+        ? {
+            target: { id: target, name: everyone[target] },
+            people: target === "cleo" ? [] : [id, target].map((one) => ({ id: one, name: everyone[one] })),
+            links: target === "cleo" ? [] : [{ from: id, to: target, kind: "met" }],
+            othersExist: true,
+          }
+        : null,
   } satisfies GraphAround);
 }
 
@@ -79,6 +96,27 @@ test("makes a selected person the main person, and Back undoes it", async () => 
   within(await mainPerson()).getByText("Ada");
 });
 
+test("shows the path to a person found by search, and clears it", async () => {
+  render(<App />);
+  fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "ben" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Ben 1 link" }));
+
+  await screen.findByText("Shortest known path: 1 link");
+  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Ada ", "Ben met"]);
+  screen.getByText("Other paths of the same length exist.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  await vi.waitFor(() => expect(lastRequest().has("targetPersonId")).toBe(false));
+  expect(screen.queryByRole("region", { name: "Selected person" })).toBeNull();
+});
+
+test("says so when no path is known", async () => {
+  render(<App />);
+  fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "cleo" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Cleo 1 link" }));
+  await screen.findByText("No path is known between Ada and Cleo.");
+});
+
 test("starts with the last main person", async () => {
   window.localStorage.setItem("handshakes.main", "ben");
   render(<App />);
@@ -105,7 +143,7 @@ test("the switches ask for a new graph", async () => {
 
 test("says so when there is nobody yet", async () => {
   vi.stubGlobal("fetch", async () =>
-    Response.json({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] } } satisfies GraphAround),
+    Response.json({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] }, path: null } satisfies GraphAround),
   );
   render(<App />);
   await screen.findByText("There is nobody in this graph yet.");

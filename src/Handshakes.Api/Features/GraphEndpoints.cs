@@ -14,9 +14,20 @@ public record Orbit(int Distance, int Total, IReadOnlyList<GraphPerson> People);
 
 public record UnchartedPeople(int Total, IReadOnlyList<GraphPerson> People);
 
+/// <summary>The shortest known path from the main person to the target. There are no people on it if no path is known.</summary>
+/// <param name="OthersExist">Whether other paths have the same length.</param>
+public record PathToTarget(
+    GraphPerson Target, IReadOnlyList<GraphPerson> People, IReadOnlyList<GraphLink> Links, bool OthersExist);
+
 /// <summary>The graph around the main person, who is null if there is nobody yet.</summary>
+/// <param name="Links">The links of the main person.</param>
+/// <param name="Path">Null if there is no target, or if the target is not in the graph.</param>
 public record GraphAround(
-    GraphPerson? Main, IReadOnlyList<Orbit> Orbits, IReadOnlyList<GraphLink> Links, UnchartedPeople Uncharted);
+    GraphPerson? Main,
+    IReadOnlyList<Orbit> Orbits,
+    IReadOnlyList<GraphLink> Links,
+    UnchartedPeople Uncharted,
+    PathToTarget? Path);
 
 public static class GraphEndpoints
 {
@@ -31,62 +42,107 @@ public static class GraphEndpoints
 
     /// <summary>The people around one main person. Without a main person, the app chooses one.</summary>
     private static Results<Ok<GraphAround>, NotFound, ValidationProblem> Get(
-        GraphStore store, string? mainPersonId = null, bool handshakesOnly = false, bool showUncharted = false)
+        GraphStore store,
+        string? mainPersonId = null,
+        string? targetPersonId = null,
+        bool handshakesOnly = false,
+        bool showUncharted = false)
     {
         var graph = store.Current;
-        int? main;
-        if (mainPersonId is null)
+        Guid mainId = default, targetId = default;
+        if (mainPersonId is not null && !TryReadId(mainPersonId, out mainId))
         {
-            main = graph.DefaultMain;
-            if (main is null)
-            {
-                return TypedResults.Ok(new GraphAround(null, [], [], new UnchartedPeople(0, [])));
-            }
-        }
-        // The length matters too, because TryParseExact ignores spaces and line breaks around the ID.
-        else if (mainPersonId.Length != 36 || !Guid.TryParseExact(mainPersonId, "D", out var id))
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["mainPersonId"] = ["This is not the ID of a person."],
-            });
-        }
-        else
-        {
-            main = graph.Find(id);
-            if (main is null)
-            {
-                return TypedResults.NotFound();
-            }
+            return NotAnId(nameof(mainPersonId));
         }
 
-        var orbits = Orbits.Around(main.Value, graph, handshakesOnly);
-        var shown = OrbitLimits.Select((limit, i) => Spread(orbits[i + 1], limit)).ToList();
+        if (targetPersonId is not null && !TryReadId(targetPersonId, out targetId))
+        {
+            return NotAnId(nameof(targetPersonId));
+        }
+
+        if ((mainPersonId is null ? graph.DefaultMain : graph.Find(mainId)) is not { } main)
+        {
+            return mainPersonId is null
+                ? TypedResults.Ok(new GraphAround(null, [], [], new UnchartedPeople(0, []), null))
+                : TypedResults.NotFound();
+        }
+
+        var target = targetPersonId is null ? null : graph.Find(targetId);
+        var path = target is null ? null : ShortestPath.Find(main, target.Value, graph, handshakesOnly);
+        HashSet<int> alwaysShown = [.. path?.People ?? []];
+        if (target is not null)
+        {
+            alwaysShown.Add(target.Value);
+        }
+
+        var orbits = Orbits.Around(main, graph, handshakesOnly);
+        var shown = OrbitLimits.Select((limit, i) => Pick(orbits[i + 1], limit, alwaysShown)).ToList();
         var drawn = shown[0].ToHashSet();
         var links = new List<GraphLink>(drawn.Count);
-        foreach (var (person, kind) in graph.NeighboursOf(main.Value))
+        foreach (var (person, kind) in graph.NeighboursOf(main))
         {
             if (drawn.Contains(person))
             {
-                links.Add(new GraphLink(graph.IdOf(main.Value), graph.IdOf(person), kind));
+                links.Add(ToLink(main, person, kind));
             }
         }
 
         return TypedResults.Ok(new GraphAround(
-            ToPerson(main.Value),
+            ToPerson(main),
             [.. shown.Select((people, i) => new Orbit(i + 1, orbits[i + 1].Count, [.. people.Select(ToPerson)]))],
             links,
             new UnchartedPeople(
                 orbits.Uncharted.Count,
-                showUncharted ? [.. Spread(orbits.Uncharted, UnchartedLimit).Select(ToPerson)] : [])));
+                [.. Pick(orbits.Uncharted, showUncharted ? UnchartedLimit : 0, alwaysShown).Select(ToPerson)]),
+            target is null ? null : new PathToTarget(
+                ToPerson(target.Value),
+                [.. (path?.People ?? []).Select(ToPerson)],
+                [.. (path?.Links ?? []).Select((kind, i) => ToLink(path!.People[i], path.People[i + 1], kind))],
+                path?.OthersExist ?? false)));
 
         GraphPerson ToPerson(int person) => new(graph.IdOf(person), graph.NameOf(person));
+        GraphLink ToLink(int from, int to, LinkKind kind) => new(graph.IdOf(from), graph.IdOf(to), kind);
     }
 
-    /// <summary>Picks at most this many people, evenly over the whole list, and keeps their order.</summary>
-    private static List<int> Spread(IReadOnlyList<int> people, int limit)
+    // The length matters too, because TryParseExact ignores spaces and line breaks around the ID.
+    private static bool TryReadId(string text, out Guid id)
+    {
+        id = default;
+        return text.Length == 36 && Guid.TryParseExact(text, "D", out id);
+    }
+
+    private static ValidationProblem NotAnId(string name) => TypedResults.ValidationProblem(
+        new Dictionary<string, string[]> { [name] = ["This is not the ID of a person."] });
+
+    /// <summary>
+    /// Picks people evenly over the whole list, and keeps their order. Someone who must be shown takes the place
+    /// of the nearest other person, so there are only more people than the limit if all of them must be shown.
+    /// </summary>
+    public static List<int> Pick(IReadOnlyList<int> people, int limit, IReadOnlySet<int> alwaysShown)
     {
         var count = Math.Min(limit, people.Count);
-        return [.. Enumerable.Range(0, count).Select(i => people[(int)((long)i * people.Count / count)])];
+        var places = Enumerable.Range(0, count).Select(i => (int)((long)i * people.Count / count)).ToList();
+        if (alwaysShown.Count > 0 && count < people.Count)
+        {
+            for (var place = 0; place < people.Count; place++)
+            {
+                if (!alwaysShown.Contains(people[place]) || places.Contains(place))
+                {
+                    continue;
+                }
+
+                var others = places.Where(p => !alwaysShown.Contains(people[p])).ToList();
+                if (others.Count > 0)
+                {
+                    places.Remove(others.MinBy(p => Math.Abs(p - place)));
+                }
+
+                places.Add(place);
+            }
+
+            places.Sort();
+        }
+
+        return [.. places.Select(p => people[p])];
     }
 }

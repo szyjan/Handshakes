@@ -14,6 +14,7 @@ const crowded: GraphAround = {
   })),
   links: [],
   uncharted: { total: 5000, people: people("uncharted", 100) },
+  path: null,
 };
 
 const distance = (person: { x: number; y: number }) => Math.hypot(person.x, person.y);
@@ -44,5 +45,5 @@ test.each([0.2, 0.4, 0.55, 1])("keeps dots apart when every orbit is full, at %s
 });
 
 test("draws nothing when there is nobody", () => {
-  expect(placePeople({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] } }, 1)).toEqual([]);
+  expect(placePeople({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] }, path: null }, 1)).toEqual([]);
 });

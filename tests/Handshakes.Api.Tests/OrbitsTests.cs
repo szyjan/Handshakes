@@ -6,9 +6,9 @@ namespace Handshakes.Api.Tests;
 /// <summary>Orbits in small graphs made by hand. People are numbered, and their IDs are in the same order.</summary>
 public class OrbitsTests
 {
-    private static Guid Id(int person) => new($"{person:x8}-0000-7000-8000-000000000000");
+    internal static Guid Id(int person) => new($"{person:x8}-0000-7000-8000-000000000000");
 
-    private static PeopleGraph Graph(int people, string links, int? owner = null) => new(
+    internal static PeopleGraph Graph(int people, string links, int? owner = null) => new(
         [.. Enumerable.Range(0, people).Select(i => (Id(i), $"Person {i}"))],
         [.. links.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(link =>
         {

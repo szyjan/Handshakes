@@ -31,6 +31,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Search by part of a name, with or without Polish letters. The shortest known path lights up, or the app says no path is known.
 - Everyone on the lit path is drawn, even if their orbit is over its limit.
+- **Result:** the text is split into words, and a name must have all of them, in any order. Someone on the path takes the place of the nearest other person, so the drawing stays calm. A person found by search is drawn even if they are uncharted.
 - **Check:** searching "lodz" finds "Łódź". Known paths light up without gaps, in the crowded sample too.
 
 ### 5. Adding and editing
