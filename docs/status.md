@@ -1,40 +1,27 @@
 # Status
 
-Where the project stands right now.
+Where the project stands right now. What was built and when is in the Git history, and the reasons are in [decisions.md](decisions.md).
 
-## Done
+## Now
 
-- Repository and agent setup, first draft
-- Goal and scope of the first version, see [overview.md](overview.md)
-- Design criticism, and all choices so far, recorded as D1 to D15 in [decisions.md](decisions.md)
-- Build steps in [plan.md](plan.md), and the data model, [logical](data-model-logical.md) and [physical](data-model-physical.md)
-- Step 1: the drawing trial. On the owner's computer, sigma.js 4.1.4 drew 10,000 people and 50,000 links at about 100 frames per second
-- Step 2: the thin working app, with a database, made-up people, an API and a page that lists them
-- Step 3: the graph. People on orbits around a center that can be changed, the "handshakes only" switch, limits on crowded orbits, and uncharted people
-- Step 4: search by part of a name, and the shortest known path that lights up. The graph looks like a night sky
-- Step 5: adding, editing and deleting people and links
-- Step 6: backup and restore. The app can hold real contacts now, in their own data folder, see [overview.md](overview.md#your-own-data)
-- Step 7: photos of people, evidence on links and article previews
-- Step 8: merging two people
-- Linters and formatters for the backend and the frontend, and a GitHub check that runs everything for each pull request
-- Adding people quickly, one after another, see [plan.md](plan.md#before-step-9-adding-people-quickly)
-- Step 10: the app in a container, in Rancher Desktop, with a check on GitHub
-- Design documents with five views of the app, see [design](design/README.md)
-- Step 11: the final check. **The first version is finished**, accepted by the owner on 2026-12-28
+The first version is finished, and the owner accepted it on 2026-12-28. What it does is in [overview.md](overview.md#what-it-does-today). It runs on the owner's computer, directly or in a container, and can hold real contacts.
 
-## In progress
-
-Nothing.
+Nothing is being built.
 
 ## Next
 
-Not decided. The choices are:
+The owner wants to put the app online, on Azure, for more people. Nothing about it is designed or accepted yet. The planned order:
 
-- one of the [ideas for later](overview.md#ideas-for-later), such as importing files, which was step 9 (D14)
-- putting the app online, which needs a login first, see the [security view](design/security.md#before-the-app-goes-online-or-gets-a-second-user)
-- version two: famous people from public sources (D3)
+1. **Design login and roles.** Signing in goes through providers such as Google, and the app only manages permissions. The owner asked for three roles: Administrator (backups and the like), Moderator (adds, changes and deletes people and evidence) and User. A user can be tied to their own person in the graph and add links and evidence there. Those stay unverified until a moderator accepts them.
+2. **Write a Data Security Plan** for data protection law (GDPR), such as the right to be forgotten, and check which other legal rules apply. Both can change the design.
+3. **Design the hosting**, and how it grows with more people.
+4. **Build** login and roles first, then the privacy features, then the hosting.
+
+No real data goes online, including the owner's own contacts, before everything in the security view under [Before the app goes online](design/security.md#before-the-app-goes-online-or-gets-a-second-user) is solved.
+
+Everything else that may come later is in [ideas.md](ideas.md).
 
 ## Open questions
 
-- Which public sources should version two use?
-- The container has not been tried from a second device yet. It should not be able to connect
+- Which public sources should famous people come from (D3)?
+- The container has not been tried from a second device yet. That device should not be able to connect to port 5081 at all. Any answer, also an error page, means that the app is exposed.

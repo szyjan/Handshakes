@@ -2,7 +2,7 @@
 
 How the data is stored: one SQLite database file, which also holds the pictures. What the data means, and the rules behind it, are in [data-model-logical.md](data-model-logical.md).
 
-All tables except ImportIdentities are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. ImportIdentities waits for importing, which is postponed (D14).
+All tables except ImportIdentities are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. ImportIdentities waits for [importing](ideas.md#importing-files), which is postponed (D14).
 
 ## Diagram
 
@@ -232,6 +232,7 @@ A backup is a zip file with two entries:
 | `backup.json` | the format number (now 1), when and why it was made, the newest migration, the number of people and links, and the SHA-256 fingerprint of the database |
 | `handshakes.db` | a copy made by `VACUUM INTO`, with all pictures. It has the newest changes, and no remains of deleted rows. It is not packed smaller if most of it is pictures, because that is slow and saves nothing |
 
+- **Before a merge:** every merge makes its own backup, so that any one can be undone, along with everything changed since. The page can delete all of these backups at once.
 - **Not encrypted:** a backup holds all contacts, also people who were deleted later. Only the owner deletes one.
 - **Trusting nothing:** a backup can come from anywhere. The app first checks the fingerprint, and that the tables are exactly the ones it makes itself for that migration, with no extra tables, rules, triggers or views. Then come SQLite's own integrity checks, and the IDs, texts, dates and kinds of every row, including anything hidden behind a zero character. File names inside the zip are never used as paths.
 - **Restoring:** the unpacked copy is upgraded with the normal migrations. Then its rows replace the live ones in one transaction. The live tables keep their own rules, and check every row again.

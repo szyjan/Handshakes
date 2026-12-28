@@ -96,5 +96,5 @@ The app itself sends no usage data, and the page loads all its scripts and pictu
 
 | Flow | Why it matters |
 | :- | :- |
-| Import of a CSV file (postponed, D14) | Brings in many people at once, from a file that may be wrong. A file from a friend holds other people's data, so what they agree to comes first |
-| Public sources (version two, D3) | New data from the internet, with uncertain links |
+| [Import of a CSV file](../ideas.md#importing-files) (postponed, D14) | Brings in many people at once, from a file that may be wrong. A file from a friend holds other people's data, so what they agree to comes first |
+| [Public sources](../ideas.md#famous-people-from-public-sources) (D3) | New data from the internet, with uncertain links |
