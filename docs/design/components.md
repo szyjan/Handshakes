@@ -120,6 +120,6 @@ flowchart TB
 
 ## Planned
 
-| Part | Step in the [plan](../plan.md) | Touches |
+| Part | When | Touches |
 | :- | :- | :- |
-| Import from CSV | postponed, see D14 | A new part in Features, a new panel, the `ImportIdentities` table, Merge and Backup |
+| [Import from CSV](../ideas.md#importing-files) | postponed, see D14 | A new part in Features, a new panel, the `ImportIdentities` table, Merge and Backup |

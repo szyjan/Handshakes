@@ -73,6 +73,8 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 ### Sources and imports
 
+Importing is not built yet, see [ideas.md](ideas.md#importing-files). These rules are for when it is.
+
 11. Within one source, an ID points to one person. A person can have IDs from many sources, and several from the same source after a merge. If a known ID arrives with a different name than last time, the owner must confirm it is still the same person. Until then, that row and its links are not imported.
 12. Importing again adds what is new. It shows differences instead of overwriting them. Deleted people and links show up as new again, and the owner can untick them.
 13. Link rows whose two ends are now the same person are skipped and listed.
@@ -87,7 +89,7 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 ### Contributors
 
-19. In the first version there is one contributor, the owner. This is not a login: it only records who added what.
+19. So far there is one contributor, the owner. This is not a login: it only records who added what.
 20. The person connected to the contributor is the center when the app opens for the first time. Until someone is connected, it is the person with the most links.
 
 ## Calculated, not stored
@@ -100,27 +102,8 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 
 These can be added later without changing what is stored today:
 
-- viewing the graph at a point in time, see [the graph through time](#idea-the-graph-through-time)
+- viewing the graph at a point in time, see [the graph through time](ideas.md#the-graph-through-time)
 - the place of a handshake
 - several names for one person and "famous" labels
 - accounts, passwords and rules on who can see or change what
 - a history of every change
-
-## Idea: the graph through time
-
-This is for a later version. It would answer two different questions:
-
-- **What was true?** Were these two people connected in 2015?
-- **What did we know?** On 1 March, did we already have evidence for that?
-
-| Needed | Today |
-| :- | :- |
-| When the evidence was added to the app | Already stored for every evidence item |
-| When the event happened | Stored when the owner fills it in |
-| Earlier versions of changed or deleted links and evidence | Not stored, and they cannot be recovered later |
-
-Points to settle when we build it:
-
-- An article's publication date is not the date of the event it describes.
-- Evidence shows that two people met on a date. We need a rule for whether they count as connected from then on.
-- Evidence without an event date can support a link, but cannot place it in time.

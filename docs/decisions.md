@@ -18,7 +18,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 - Decision: postpone importing files. People are added by hand.
 - Why: the container is more useful now.
 - Alternatives: building the import first, or right after the container.
-- Consequences: filling a large graph takes longer. What was agreed about importing stays in [plan.md](plan.md#postponed-import), and the data model still has room for it.
+- Consequences: filling a large graph takes longer. What was agreed about importing is in [ideas.md](ideas.md#importing-files), and the data model still has room for it.
 
 ## D13: Social media contacts come from the owner's own exports (2026-12-27)
 
@@ -67,7 +67,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 
 ## D8: C# backend, React frontend, SQLite (2026-12-27)
 
-- Status: accepted, except that pictures are in the database, see D12
+- Status: accepted, except that pictures are in the database, see D12. The drawing trial confirmed sigma.js 4.1.4, so PixiJS was not needed
 - Problem: what to build the first version with.
 - Decision: ASP.NET Core on .NET 10 with EF Core (Microsoft's library for working with databases), a SQLite database file, and photos in a folder beside it. React, TypeScript and Vite for the frontend, with sigma.js drawing the graph. The frontend's types are generated from the backend's API description.
 - Why: the owner knows C# well and can review the rules and data code. SQLite needs no separate service.

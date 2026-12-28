@@ -84,10 +84,11 @@ The details of the checks are under [Checking input safely](../data-model-physic
 
 ## Before the app goes online or gets a second user
 
-Neither is decided. Whichever comes first needs a new design with its own review. It has to cover at least:
+The owner wants both, see [status.md](../status.md#next), but nothing is designed yet. The design needs its own review. It has to cover at least:
 
 1. Login, and rules on who may see, change, delete, back up and restore.
 2. HTTPS, and a new version of the `localhost` rules.
 3. What people in the graph may expect: why their data is kept, and how it is shown to them or removed, backups included. In the EU, data protection law (GDPR) may apply once this is more than a private address book.
 4. Encrypted backups that are kept away from the server.
 5. Limits on how often somebody can call the app, and a record of changes.
+6. A decision on every [known gap](#known-gaps) above: closed, or accepted by the owner with a reason. For article previews, that includes addresses that are special to the hosting provider.

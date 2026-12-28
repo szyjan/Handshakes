@@ -96,9 +96,9 @@ flowchart LR
 - GitHub builds the container and checks it with `tests/container.sh`, for every pull request.
 - Building needs Rancher Desktop with the engine "dockerd (moby)". Its images and volumes are in the disk files of Rancher.
 
-## Not decided: online
+## Planned: online
 
-Whether and where the app goes online is open. This page gets a new part once the owner has chosen. Any choice has to provide:
+The owner wants to put the app on Azure, see [status.md](../status.md#next). How is not designed yet, and this page gets a new part once it is. As the app is built today, any choice has to provide:
 
 - one running copy of the app with a drive that keeps its files, because the graph is in memory and the database is a file
 - everything under [Before the app goes online](security.md#before-the-app-goes-online-or-gets-a-second-user) in the security view

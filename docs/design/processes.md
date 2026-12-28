@@ -15,7 +15,24 @@ The app is one program that handles many requests at once. These rules keep them
 | Making a backup by hand | Alongside other work. It copies one moment in time |
 | Reading an article preview | One at a time, at most 10 seconds each, without holding up anything else |
 
-A merge holds up other changes while it makes its backup, and a restore while it makes its backup and replaces the rows. In the test described in D12, with 600 MB of pictures, a backup took 3 seconds and a whole restore 10. Looking and searching go on meanwhile.
+A merge holds up other changes while it makes its backup, and a restore while it makes its backup and replaces the rows. How long that takes is under [Measured speed](#measured-speed). Looking and searching go on meanwhile.
+
+## Measured speed
+
+Measured with made-up data while the first version was built. How often each test ran, and often on which machine, was not written down, so measure again before relying on a number for a larger graph or another machine.
+
+| What | Data | Time |
+| :- | :- | :- |
+| Drawing trial with sigma.js 4.1.4, on the owner's computer. Not today's page, which has the night sky look but draws about 1,700 people at most | 10,000 people, 50,000 links | about 100 frames per second |
+| Calculating every orbit in a trial in Node.js on a cloud machine. Not the C# backend, see D9 | 10,000 people, 50,000 links | about 3 ms |
+| Reading the whole graph again after a change | not written down, probably the 10,000 sample people | about 0.1 seconds |
+| Making a backup, about 6 MB | 10,000 people | about 1 second |
+| Restoring it | 10,000 people | about 3 seconds |
+| Merging two people | 5,000 links each, 1,000 to the same people | about 1 second |
+| Adding and restoring a backup in the container, on the owner's computer | a backup of 7.6 MB | about 4 seconds |
+| Backup and restore, see D12 | 600 MB of pictures | 3 and 10 seconds |
+
+Orbits and paths are calculated for every request. If that becomes too slow, the latest results can stay in memory, labelled with the center, the switch and a version number that every change raises.
 
 ## Starting
 
@@ -53,7 +70,7 @@ sequenceDiagram
     Page-->>Owner: draws the orbits and lights up the path
 ```
 
-The graph comes from memory alone. Only the photos of the main and the selected person are then read from the database. The backend remembers nothing about the owner's choice, so two tabs can show different main people.
+The graph comes from memory alone. Only the photos of the center and the selected person are then read from the database. The backend remembers nothing about the owner's choice, so two tabs can show different centers.
 
 ## Changing something
 
@@ -81,6 +98,15 @@ sequenceDiagram
 ```
 
 A transaction is a group of changes that is saved completely or not at all. If anything fails before the commit, both the database and the memory stay as they were. Changes to evidence work the same way, except that the graph in memory does not hold evidence and stays in place.
+
+## Adding people quickly
+
+The quick-add panel adds people one after another, all linked to the same person:
+
+- One name field finds people and adds new ones. If anybody matches, the owner chooses before anything is saved, so a name that is already in the graph is never added again without asking.
+- Typing goes on while names are checked and saved, one at a time. One that fails or needs a choice steps aside, and the others go on. A name leaves the panel only when it is dealt with or the owner discards it.
+- A "met" link can be upgraded to a handshake here, but a handshake is never lowered. That, and undoing, goes through "Edit".
+- If two windows change the same link at the same moment, one change can overwrite the other. "Edit" corrects that.
 
 ## Adding an article
 
