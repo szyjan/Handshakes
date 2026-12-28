@@ -67,7 +67,7 @@ flowchart LR
 - Installing packages also runs or builds in code from others, see [Known gaps](security.md#known-gaps).
 - The `dotnet` tool sends usage data to Microsoft unless `DOTNET_CLI_TELEMETRY_OPTOUT` is set to `1`, for example in `local-env.cmd`.
 - While changing the page, `npm run dev` in `web/` serves it at a second address on this computer and passes everything under `/api` on to the app. Use it with the sample people, and never with `--host`, which would open it to other devices.
-- The tests run on the owner's computer, or in the cloud session of an agent. GitHub does not run them.
+- GitHub runs all checks on its own Windows and Linux machines, for every pull request and every change to `main`, see `.github/workflows/checks.yml`. `test.cmd` runs almost the same checks on the owner's computer. Neither uses real contacts, and GitHub does not run the app for anybody.
 
 ## Planned: container
 
