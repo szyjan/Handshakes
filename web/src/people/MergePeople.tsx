@@ -64,14 +64,18 @@ interface PreviewProps {
 
 function Preview({ kept, removed, onSwap, onOther, onMerged, onClose }: PreviewProps) {
   const [preview, setPreview] = useState<MergePreview>();
-  /** What the owner typed. Until then, the text of the entry that stays. Reading the preview again keeps it. */
+  /**
+   * What the owner typed. Until then, the text of the entry that stays, or the other description if it has none.
+   * Reading the preview again keeps it.
+   */
   const [typedName, setName] = useState<string>();
   const [typedDescription, setDescription] = useState<string>();
   const [merging, setMerging] = useState(false);
   const { busy, problem, save } = useSaving();
 
   const name = typedName ?? preview?.kept.name ?? "";
-  const description = typedDescription ?? preview?.kept.description ?? "";
+  const description = typedDescription ?? (preview?.kept.description || preview?.removed.description) ?? "";
+  const lostDescription = preview?.removed.description?.trim() ?? "";
 
   const load = useCallback(async () => setPreview(await previewMerge(kept.id, removed.id)), [kept.id, removed.id]);
   useEffect(() => void save(load), [save, load]);
@@ -111,6 +115,9 @@ function Preview({ kept, removed, onSwap, onOther, onMerged, onClose }: PreviewP
             onDescription={setDescription}
             autoFocus={false}
           />
+          {!description.includes(lostDescription) && (
+            <p role="status">The description of the entry that goes away is not kept: “{lostDescription}”</p>
+          )}
           <Changes preview={preview} />
           <p className="quiet">
             The app makes a backup first. Restoring it undoes the merge, but also everything you change after it. Every

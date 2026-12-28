@@ -231,8 +231,14 @@ test("also asks when Enter comes before the search has answered", async () => {
 
   await option(/^Add “cleo” as a new person/);
   key("Enter", { ctrlKey: true });
-  await screen.findByText(/^Added another cleo\./);
+  await screen.findByText("Added another cleo. A description helps to tell them apart: choose Edit.");
   expect(people.size).toBe(4);
+
+  type("cleo");
+  fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: "from work" } });
+  fireEvent.click(await option(/^Add “cleo” as a new person/));
+  await screen.findByText("Added another cleo.");
+  expect(people.size).toBe(5);
 });
 
 test("upgrades met to handshake, but never the other way", async () => {

@@ -2,7 +2,7 @@
 rem Runs every check: the style of the code, the backend tests, the frontend build and the frontend tests.
 setlocal
 cd /d "%~dp0"
-if exist local-env.cmd call local-env.cmd
+if exist local-env.cmd call .\local-env.cmd
 
 rem Installs the frontend packages again only when the list of packages has changed.
 fc /b web\package-lock.json web\node_modules\.installed-lock.json >nul 2>&1 || (call npm ci --prefix web && copy /y web\package-lock.json web\node_modules\.installed-lock.json >nul) || exit /b 1

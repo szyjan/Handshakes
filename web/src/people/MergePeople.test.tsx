@@ -123,7 +123,9 @@ test("shows what will change and merges after that", async () => {
   within(screen.getByRole("group", { name: "Evidence that is deleted" })).getByText("A lost note");
   expect(sent).toEqual([]);
 
-  fireEvent.change(field("Description (optional)"), { target: { value: "Baker" } });
+  // The entry that stays has no description, so it gets the other one, like the photo.
+  expect(field("Description (optional)").value).toBe("Baker");
+  expect(screen.queryByText(/is not kept/)).toBeNull();
   await press("Merge");
   await screen.findByRole("heading", { name: "Edit Ada" });
   expect(sent).toEqual([
@@ -139,6 +141,10 @@ test("can keep the other one, who then becomes the main person", async () => {
   await press("Keep the other one instead");
   await waitFor(() => expect(field("Name").value).toBe("Adela"));
   expect(field("Description (optional)").value).toBe("About Adela");
+
+  screen.getByText("The description of the entry that goes away is not kept: “About Ada”");
+  fireEvent.change(field("Description (optional)"), { target: { value: "About Adela, About Ada" } });
+  expect(screen.queryByText(/is not kept/)).toBeNull();
 
   await press("Merge");
   await screen.findByRole("heading", { name: "Edit Adela" });

@@ -2,7 +2,7 @@
 rem Builds and starts Handshakes, then serves it at http://localhost:5080. Stop it with Ctrl+C.
 setlocal
 cd /d "%~dp0"
-if exist local-env.cmd call local-env.cmd
+if exist local-env.cmd call .\local-env.cmd
 
 rem Sample people live in their own folder, next to the repository and never inside it.
 if not defined Handshakes__DataFolder (

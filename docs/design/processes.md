@@ -124,7 +124,7 @@ flowchart TB
     ok -->|"yes"| done(["Merged"])
 ```
 
-A merge also removes something: the link between the two people with its evidence, the name and description of the other entry unless the owner copies them over, and its photo if the kept person has one. The preview shows this first. The exact order inside the database is in the [physical data model](../data-model-physical.md#merging-in-the-database).
+A merge also removes something: the link between the two people with its evidence, the name of the other entry, its description if the kept person has one, both unless the owner copies them over, and its photo if the kept person has one. The preview shows this first. The exact order inside the database is in the [physical data model](../data-model-physical.md#merging-in-the-database).
 
 ## Restoring a backup
 

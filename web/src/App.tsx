@@ -191,8 +191,11 @@ export function App() {
               <p className="person">{graph.main.name}</p>
               <Photo person={graph.main} />
               <div className="buttons">
-                <button onClick={() => startAdding({ id: graph.main!.id, name: graph.main!.name })}>
-                  Add people linked to {graph.main.name}
+                <button
+                  aria-label={`Add people linked to ${graph.main.name}`}
+                  onClick={() => startAdding({ id: graph.main!.id, name: graph.main!.name })}
+                >
+                  Add people
                 </button>
                 <button
                   aria-label={`Edit ${graph.main.name}`}
@@ -215,8 +218,11 @@ export function App() {
                   />
                 )}
                 <div className="buttons">
-                  <button onClick={() => startAdding({ id: selected.id, name: shown.name })}>
-                    Add people linked to {shown.name}
+                  <button
+                    aria-label={`Add people linked to ${shown.name}`}
+                    onClick={() => startAdding({ id: selected.id, name: shown.name })}
+                  >
+                    Add people
                   </button>
                   <button onClick={() => makeMain(selected)}>Make main person</button>
                   <button aria-label={`Edit ${shown.name}`} onClick={() => setPanel({ kind: "edit", id: selected.id })}>

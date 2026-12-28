@@ -5,7 +5,7 @@ rem   container.cmd update  builds the current code with the newest security upd
 rem   container.cmd stop    stops it, and keeps the data
 setlocal
 cd /d "%~dp0"
-if exist local-env.cmd call local-env.cmd
+if exist local-env.cmd call .\local-env.cmd
 
 rem Fixed here, because the checks below must look at the same container and port.
 set "HANDSHAKES_NAME=handshakes"

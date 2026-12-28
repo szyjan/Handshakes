@@ -156,7 +156,7 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
       const hint = firstLink ? hiddenLink : "";
       return hasNamesake
         ? {
-            text: `Added another ${person.name}. A description helps to tell them apart: choose Edit.${hint}`,
+            text: `Added another ${person.name}.${about.trim() === "" ? " A description helps to tell them apart: choose Edit." : ""}${hint}`,
             keep: true,
           }
         : { text: `${person.name} is added.${hint}` };
