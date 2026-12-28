@@ -20,7 +20,7 @@ Where the project stands right now.
 
 ## In progress
 
-Nothing
+Adding people quickly, one after another: built, and waits for the owner to try it. Details are in [plan.md](plan.md#before-step-9-adding-people-quickly)
 
 ## Next
 

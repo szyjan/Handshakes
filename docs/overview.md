@@ -17,7 +17,7 @@ Included:
 - The main person in the centre, other people on orbits 1 to 6, and people seven or more links away on a shared distant orbit. Orbits 1 to 6 fit the six handshakes theory. Anyone can be made the main person.
 - People with no known path to the main person are "uncharted" and stay off the orbits.
 - Search for a person by part of their name, with or without accents, with the shortest path to them lighting up like a constellation. A switch decides whether the light runs along the path or the whole path appears at once, and the browser remembers it.
-- Adding and editing people and links by hand, with an optional photo for each person.
+- Adding and editing people and links by hand, many in a row if needed, with an optional photo for each person.
 - Importing people and links from a spreadsheet file (CSV, a plain-text table), with a preview that flags possible duplicates. Importing the same file again does not create copies.
 - Merging two entries that turn out to be the same person.
 - A "handshakes only" switch that hides "met" links and recalculates orbits, paths and uncharted people.

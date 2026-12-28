@@ -7,20 +7,25 @@ import { GraphCanvas } from "./graph/GraphCanvas";
 import { DISTANT, ring, UNCHARTED } from "./graph/layout";
 import { useMainPersonId } from "./mainPerson";
 import { PathDetails } from "./PathDetails";
-import { AddPerson } from "./people/AddPerson";
 import { EditPerson } from "./people/EditPerson";
 import { MergePeople } from "./people/MergePeople";
 import { Photo } from "./people/Photo";
 import { PersonSearch } from "./people/PersonSearch";
+import { QuickAdd, type Added, type Anchor } from "./people/QuickAdd";
 
 /** What the side panel shows instead of the graph's details. */
 type Panel =
-  | { kind: "add"; linkTo: Named | undefined }
   | { kind: "edit"; id: string }
   | { kind: "merge"; person: Named }
   | { kind: "backups" }
   /** With the person whose links were being edited, to go back to them. */
   | { kind: "evidence"; one: Named; other: Named; editing?: string };
+
+/** Adding people one after another. It waits, with everything typed, while another panel is open. */
+interface Adding {
+  anchor: Anchor;
+  added: Added[];
+}
 
 /** Set in the browser when paths should light up all at once. */
 const PATH_AT_ONCE = "handshakes.pathAtOnce";
@@ -32,6 +37,7 @@ export function App() {
   /** A new number asks for the graph again. */
   const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState<Panel>();
+  const [adding, setAdding] = useState<Adding>();
   const [graph, setGraph] = useState<GraphAround>();
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<Named>();
@@ -67,6 +73,18 @@ export function App() {
 
   const refresh = () => setAttempt((last) => last + 1);
 
+  const startAdding = (anchor: Anchor) => setAdding({ anchor, added: [] });
+
+  /** Keeps the names in the list of added people right after one of them was changed, merged or deleted. */
+  const updateAdding = (id: string, now: Named | undefined) =>
+    setAdding(
+      (last) =>
+        last && {
+          anchor: typeof last.anchor === "object" && last.anchor.id === id ? (now ?? "gone") : last.anchor,
+          added: last.added.flatMap((one) => (one.person.id !== id ? [one] : now ? [{ ...one, person: now }] : [])),
+        },
+    );
+
   // The name and photo in the graph are the newest ones.
   const shown =
     graph?.path && graph.path.target.id === selected?.id
@@ -84,16 +102,29 @@ export function App() {
             <button onClick={refresh}>Try again</button>
           </div>
         )}
-        {panel?.kind === "add" && (
-          <AddPerson
-            linkTo={panel.linkTo}
-            onAdded={(person) => {
-              setPanel(undefined);
-              // Someone selected is always drawn, even on a crowded orbit or without any link.
-              setSelected(person);
+        {adding && (
+          <QuickAdd
+            hidden={panel !== undefined}
+            anchor={adding.anchor}
+            isMain={typeof adding.anchor === "object" && adding.anchor.id === graph?.main?.id}
+            added={adding.added}
+            handshakesOnly={handshakesOnly}
+            onAnchor={(anchor) => {
+              setAdding((last) => last && { ...last, anchor });
               refresh();
             }}
-            onClose={() => setPanel(undefined)}
+            onAdded={(one) => {
+              setAdding((last) => last && { ...last, added: [one, ...last.added] });
+              // Someone selected is always drawn, even on a crowded orbit or without any link.
+              if (one.person.id !== graph?.main?.id) setSelected(one.person);
+              refresh();
+            }}
+            onEdit={(person) => setPanel({ kind: "edit", id: person.id })}
+            onClose={() => {
+              const { anchor } = adding;
+              setSelected(typeof anchor === "object" && anchor.id !== graph?.main?.id ? anchor : undefined);
+              setAdding(undefined);
+            }}
           />
         )}
         {panel?.kind === "edit" && (
@@ -103,9 +134,11 @@ export function App() {
             onChanged={(person) => {
               // The graph can be clicked while editing. Whoever was edited is selected again, so that they are drawn.
               if (person.id !== graph?.main?.id) setSelected(person);
+              updateAdding(person.id, person);
               refresh();
             }}
             onDeleted={() => {
+              updateAdding(panel.id, undefined);
               setPanel(undefined);
               refresh();
             }}
@@ -121,6 +154,8 @@ export function App() {
               // Otherwise the server would choose another main person, because the old one does not exist any more.
               if (removedId === graph?.main?.id) makeMain(kept);
               else if (kept.id !== graph?.main?.id) setSelected(kept);
+              updateAdding(removedId, kept);
+              updateAdding(kept.id, kept);
               setPanel({ kind: "edit", id: kept.id });
               refresh();
             }}
@@ -136,34 +171,36 @@ export function App() {
           />
         )}
         {panel?.kind === "backups" && <Backups onRestored={refresh} onClose={() => setPanel(undefined)} />}
-        {!panel && graph && !graph.main && (
+        {!panel && !adding && graph && !graph.main && (
           <>
             <p>There is nobody in this graph yet.</p>
             <div className="buttons">
-              <button onClick={() => setPanel({ kind: "add", linkTo: undefined })}>Add a person</button>
+              <button onClick={() => startAdding("first")}>Add the first person</button>
               <button onClick={() => setPanel({ kind: "backups" })}>Backups</button>
             </div>
           </>
         )}
-        {!panel && graph?.main && (
+        {!panel && !adding && graph?.main && (
           <>
             <PersonSearch label="Search for a person" onSelect={setSelected} />
             <div className="buttons">
-              <button onClick={() => setPanel({ kind: "add", linkTo: selected ?? graph.main ?? undefined })}>
-                Add a person
-              </button>
               <button onClick={() => setPanel({ kind: "backups" })}>Backups</button>
             </div>
             <section aria-label="Main person">
               <h2>Main person</h2>
               <p className="person">{graph.main.name}</p>
               <Photo person={graph.main} />
-              <button
-                aria-label={`Edit ${graph.main.name}`}
-                onClick={() => setPanel({ kind: "edit", id: graph.main!.id })}
-              >
-                Edit
-              </button>
+              <div className="buttons">
+                <button onClick={() => startAdding({ id: graph.main!.id, name: graph.main!.name })}>
+                  Add people linked to {graph.main.name}
+                </button>
+                <button
+                  aria-label={`Edit ${graph.main.name}`}
+                  onClick={() => setPanel({ kind: "edit", id: graph.main!.id })}
+                >
+                  Edit
+                </button>
+              </div>
             </section>
             {selected && shown && selected.id !== graph.main.id && (
               <section aria-label="Selected person">
@@ -178,6 +215,9 @@ export function App() {
                   />
                 )}
                 <div className="buttons">
+                  <button onClick={() => startAdding({ id: selected.id, name: shown.name })}>
+                    Add people linked to {shown.name}
+                  </button>
                   <button onClick={() => makeMain(selected)}>Make main person</button>
                   <button aria-label={`Edit ${shown.name}`} onClick={() => setPanel({ kind: "edit", id: selected.id })}>
                     Edit

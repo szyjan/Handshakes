@@ -70,6 +70,9 @@ export async function getGraph(query: GraphQuery, signal: AbortSignal): Promise<
 /** The server did not accept a change. The message says why, in words for the owner. */
 export class Refused extends Error {}
 
+/** Something that the change needs does not exist, or not any more. */
+export class Gone extends Refused {}
+
 interface Answer {
   error?: unknown;
   response: Response;
@@ -80,7 +83,7 @@ function check({ error, response }: Answer) {
     return;
   }
   if (response.status === 404) {
-    throw new Refused("This is not there any more. Somebody may have deleted it in another window.");
+    throw new Gone("This is not there any more. Somebody may have deleted it in another window.");
   }
   if (response.status === 413) {
     throw new Refused("This file is too large.");
@@ -154,6 +157,16 @@ export async function getLink(id: string, otherId: string): Promise<LinkDetails>
   const answer = await client.GET("/api/people/{id}/links/{otherId}", { params: { path: { id, otherId } } });
   check(answer);
   return answer.data!;
+}
+
+/** The kind of link between two people, or undefined if they are not linked. */
+export async function findLinkKind(id: string, otherId: string): Promise<LinkKind | undefined> {
+  try {
+    return (await getLink(id, otherId)).kind;
+  } catch (error) {
+    if (error instanceof Gone) return undefined;
+    throw error;
+  }
 }
 
 export async function addEvidence(id: string, otherId: string, evidence: NewEvidence) {

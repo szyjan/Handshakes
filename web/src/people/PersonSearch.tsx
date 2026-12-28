@@ -1,11 +1,9 @@
-import { useEffect, useId, useState } from "react";
-import { findPeople, type Named, type PeoplePage } from "../api/client";
+import { useId, useState } from "react";
+import type { Named, PeoplePage } from "../api/client";
 import { number } from "../format";
+import { usePeopleSearch } from "./usePeopleSearch";
 
 const PAGE_SIZE = 10;
-const TYPING_PAUSE_MS = 200;
-
-type State = { kind: "waiting" } | { kind: "failed" } | { kind: "ready"; page: PeoplePage; offset: number };
 
 interface Props {
   label: string;
@@ -17,36 +15,14 @@ export function PersonSearch({ label, onSelect }: Props) {
   const input = useId();
   const [name, setName] = useState("");
   const [offset, setOffset] = useState(0);
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<State>({ kind: "waiting" });
-  const searching = name.trim() !== "";
-
-  useEffect(() => {
-    if (!searching) {
-      return;
-    }
-    const abort = new AbortController();
-    const timer = window.setTimeout(() => {
-      findPeople(name, offset, PAGE_SIZE, abort.signal).then(
-        (page) => {
-          if (!abort.signal.aborted) setState({ kind: "ready", page, offset });
-        },
-        () => {
-          if (!abort.signal.aborted) setState({ kind: "failed" });
-        },
-      );
-    }, TYPING_PAUSE_MS);
-    return () => {
-      window.clearTimeout(timer);
-      abort.abort();
-    };
-  }, [searching, name, offset, attempt]);
+  const [round, setRound] = useState(0);
+  const { result, retry } = usePeopleSearch({ name, offset, limit: PAGE_SIZE, round });
 
   const search = (text: string) => {
     setName(text);
     setOffset(0);
     // Until the new results are there, Enter must not choose somebody from the old ones.
-    setState({ kind: "waiting" });
+    setRound(round + 1);
   };
   const select = (person: Named) => {
     search("");
@@ -58,7 +34,7 @@ export function PersonSearch({ label, onSelect }: Props) {
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
-        const first = state.kind === "ready" ? state.page.people[0] : undefined;
+        const first = result?.page?.people[0];
         if (first) select(first);
       }}
     >
@@ -71,17 +47,15 @@ export function PersonSearch({ label, onSelect }: Props) {
         value={name}
         onChange={(event) => search(event.target.value)}
       />
-      {searching && state.kind === "failed" && (
+      {result && !result.page && (
         <div role="alert">
           <p>The search did not work. Check that the app is still running, then try again.</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)}>
+          <button type="button" onClick={retry}>
             Try again
           </button>
         </div>
       )}
-      {searching && state.kind === "ready" && (
-        <Results page={state.page} offset={state.offset} onSelect={select} onMove={setOffset} />
-      )}
+      {result?.page && <Results page={result.page} offset={result.offset} onSelect={select} onMove={setOffset} />}
     </form>
   );
 }

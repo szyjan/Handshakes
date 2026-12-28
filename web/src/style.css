@@ -45,6 +45,7 @@ section {
 }
 
 form + h2,
+.buttons + h2,
 button + h2 {
   margin-top: 1.5rem;
 }
@@ -407,4 +408,59 @@ a {
 
 a.button {
   color: inherit;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.matches,
+.added {
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.matches li {
+  margin-bottom: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.matches li:hover {
+  background: #111a2c;
+}
+
+.matches [aria-selected="true"] {
+  border-color: var(--accent);
+  background: #2a3a5c;
+}
+
+.matches small,
+.added small {
+  display: block;
+}
+
+.added li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.added .buttons {
+  margin-top: 0.25rem;
+}
+
+.aside {
+  padding-top: 1rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.aside li + li {
+  margin-top: 1rem;
 }

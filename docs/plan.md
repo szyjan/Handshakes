@@ -38,7 +38,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 
 - Add, edit and delete people and links. Upgrade a link from "met" to "handshake". Deleting shows what else will be removed.
 - A person just added, edited or found by search is always drawn, even if they are uncharted or their orbit is over its limit.
-- **Result:** a new person can be linked to the selected or main person while adding them. A change is saved first, and then the whole graph is read again, which takes about 0.1 seconds. On a crowded orbit everyone has a fixed rank, so an edit does not swap the other people who are drawn.
+- **Result:** a change is saved first, and then the whole graph is read again, which takes about 0.1 seconds. On a crowded orbit everyone has a fixed rank, so an edit does not swap the other people who are drawn.
 - **Check:** changes show on the graph at once and survive a restart.
 
 ### 6. Backup and restore
@@ -62,6 +62,15 @@ Every step ends with something the owner can try. A step is finished when its ch
 - Merge two entries by hand, after a preview of what will change. The app backs up first.
 - **Result:** every merge makes its own backup, so that any one can be undone. This is easy to change later. The backups panel can delete all of these backups at once. If anything about the two people changed after the preview, the app asks the owner to look again. With 5,000 links on each side, 1,000 of them to the same people, a merge took about 1 second.
 - **Check:** links and evidence end up on the person who is kept, with the right photo. Restoring the backup undoes a wrong merge, along with anything changed since.
+
+### Before step 9: adding people quickly
+
+- A panel that adds people one after another, all linked to the same person. It replaces the form of step 5, which closed after every person and linked the next one to whoever was added last.
+- One name field finds people and adds new ones. If anybody matches, the owner chooses before anything is saved. A "met" link can be upgraded here, but a handshake is never lowered.
+- Typing goes on while names are checked and saved, one at a time. One that fails or needs a choice steps aside, and the others go on. A name leaves the panel only when it is dealt with or the owner discards it.
+- Pasting a list waits for step 9, because it needs the same preview and duplicate check. Undoing goes through "Edit".
+- **Result:** the backend and the database did not change. If two windows change the same link at the same moment, one change can overwrite the other. "Edit" corrects that.
+- **Check:** ten made-up people can be added without the mouse, all linked to the right person. A name that is already in the graph is never added again without asking.
 
 ### 9. Import
 
