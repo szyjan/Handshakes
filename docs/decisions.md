@@ -60,7 +60,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 
 - Status: accepted
 - Problem: should shortest paths be saved in the database or cached?
-- Decision: store only people and links. Calculate orbits and paths in the backend's memory when they are needed. The result for the current main person may stay in memory until the main person, the links or the "handshakes only" switch change.
+- Decision: store only people and links. Calculate orbits and paths in the backend's memory when they are needed. The result for the current center may stay in memory until the center, the links or the "handshakes only" switch change.
 - Why: one new link can change thousands of paths, so stored paths would go out of date. In a test with 10,000 made-up people and about 50,000 links, calculating every orbit took about 3 ms. That test ran in Node.js on a cloud machine.
 - Alternatives: a table of all paths, or a longer-lived cache.
 - Consequences: the backend loads all links at startup. Reconsider if the graph grows to millions of people.

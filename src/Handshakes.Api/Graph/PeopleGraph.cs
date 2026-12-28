@@ -67,7 +67,7 @@ public class PeopleGraph
     public int LinkCount => _neighbours.Length / 2;
 
     /// <summary>
-    /// The main person until another one is chosen: the owner, or else whoever has the most links. Null if there is nobody.
+    /// The center until another one is chosen: the owner, or else whoever has the most links. Null if there is nobody.
     /// </summary>
     public int? DefaultMain { get; }
 

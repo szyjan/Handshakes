@@ -46,7 +46,7 @@ export async function findPeople(
 }
 
 export interface GraphQuery {
-  /** Without it, the server chooses the main person. */
+  /** Without it, the server chooses the center. */
   mainPersonId?: string;
   /** The person to find the shortest path to. */
   targetPersonId?: string;
@@ -54,7 +54,7 @@ export interface GraphQuery {
   showUncharted: boolean;
 }
 
-/** The graph around the main person, or "unknown" if there is no person with that ID. */
+/** The graph around the center, or "unknown" if there is no person with that ID. */
 export async function getGraph(query: GraphQuery, signal: AbortSignal): Promise<GraphAround | "unknown"> {
   const { data, response } = await client.GET("/api/graph", { params: { query }, signal });
   if (data) {

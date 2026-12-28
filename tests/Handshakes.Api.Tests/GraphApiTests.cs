@@ -100,7 +100,7 @@ public sealed class GraphApiTests : IAsyncDisposable
     [Fact]
     public async Task Crowded_orbits_show_some_people_and_count_all()
     {
-        // 130 people around the main person, and 130 without any path.
+        // 130 people around the center, and 130 without any path.
         var people = await SaveAsync(261, [.. Enumerable.Range(1, 130).Select(i => (0, i, LinkKind.Handshake))]);
 
         var graph = await GetAsync($"mainPersonId={people[0].Id}&showUncharted=true");
@@ -116,7 +116,7 @@ public sealed class GraphApiTests : IAsyncDisposable
     [Fact]
     public async Task A_path_shows_everyone_on_it_even_on_a_crowded_orbit()
     {
-        // 130 people around the main person, and a chain of ten behind the one with the highest rank.
+        // 130 people around the center, and a chain of ten behind the one with the highest rank.
         var crowdedOut = Enumerable.Range(1, 130).MaxBy(i => OrbitsTests.Id(i).GetHashCode());
         var people = await SaveAsync(141, [
             .. Enumerable.Range(1, 130).Select(i => (0, i, LinkKind.Handshake)),

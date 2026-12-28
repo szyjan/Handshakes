@@ -2,7 +2,7 @@ using Handshakes.Api.Data;
 
 namespace Handshakes.Api.Graph;
 
-/// <summary>How far everyone is from one main person.</summary>
+/// <summary>How far everyone is from one center.</summary>
 public class Orbits
 {
     /// <summary>The shared orbit for everyone this many links away or more.</summary>
@@ -14,11 +14,11 @@ public class Orbits
 
     /// <summary>
     /// The people on an orbit, 1 to <see cref="Distant"/>. They are in the order of the people who connect them
-    /// to the main person, so those who know the same person sit next to each other.
+    /// to the center, so those who know the same person sit next to each other.
     /// </summary>
     public IReadOnlyList<int> this[int distance] => _orbits[distance];
 
-    /// <summary>The people without a known path to the main person, in order of ID.</summary>
+    /// <summary>The people without a known path to the center, in order of ID.</summary>
     public IReadOnlyList<int> Uncharted { get; }
 
     public static Orbits Around(int main, PeopleGraph graph, bool handshakesOnly)

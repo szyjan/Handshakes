@@ -269,9 +269,9 @@ export class Drawing {
       return;
     }
 
-    const centre = this.sigma.graphToViewport({ x: 0, y: 0 });
+    const center = this.sigma.graphToViewport({ x: 0, y: 0 });
     const one = this.sigma.graphToViewport({ x: 1, y: 0 });
-    const scale = Math.hypot(one.x - centre.x, one.y - centre.y);
+    const scale = Math.hypot(one.x - center.x, one.y - center.y);
     context.lineWidth = 1;
     context.font = '12px "Segoe UI", system-ui, sans-serif';
     context.textAlign = "center";
@@ -280,15 +280,15 @@ export class Drawing {
       context.strokeStyle = `${ring(orbit).color}38`;
       context.setLineDash(orbit === DISTANT ? [4, 6] : []);
       context.beginPath();
-      context.arc(centre.x, centre.y, ring(orbit).radius * scale, 0, 2 * Math.PI);
+      context.arc(center.x, center.y, ring(orbit).radius * scale, 0, 2 * Math.PI);
       context.stroke();
     }
     for (let orbit = 1; orbit <= DISTANT; orbit++) {
       const text = orbit === DISTANT ? `${DISTANT}+` : String(orbit);
       // Between this orbit and the next one, where nobody stands.
-      const y = centre.y - (ring(orbit).radius + 50) * scale;
+      const y = center.y - (ring(orbit).radius + 50) * scale;
       context.fillStyle = ring(orbit).color;
-      context.fillText(text, centre.x, y);
+      context.fillText(text, center.x, y);
     }
     for (const line of traced(this.pathOnScreen(), this.progress)) {
       drawLight(context, line);

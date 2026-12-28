@@ -133,7 +133,7 @@ test("shows what will change and merges after that", async () => {
   ]);
 });
 
-test("can keep the other one, who then becomes the main person", async () => {
+test("can keep the other one, who then becomes the center", async () => {
   await choose("adela");
   await press("Adela 0 links");
   await screen.findByRole("group", { name: "This entry stays" });

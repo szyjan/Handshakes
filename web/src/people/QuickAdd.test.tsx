@@ -175,7 +175,7 @@ test("adds one person after another, all linked to the same one", async () => {
   expect(people.get("finn")?.description).toBe("");
   screen.getByRole("heading", { name: "Added now (3)" });
   press("Done");
-  await screen.findByRole("region", { name: "Main person" });
+  await screen.findByRole("region", { name: "Center" });
 });
 
 test("starts with the first person in an empty graph, and links the next ones to them", async () => {
@@ -187,7 +187,7 @@ test("starts with the first person in an empty graph, and links the next ones to
   expect(screen.queryByRole("radio")).toBeNull();
   await add("Dan");
   expect(links).toHaveLength(0);
-  await screen.findByText("Main person");
+  await screen.findByText("Center");
   await add("Eve");
   expect(linkBetween("dan", "eve")?.kind).toBe("handshake");
 });
@@ -542,7 +542,7 @@ test("keeps the next name when the first person turns out to be saved already", 
   press("Go back to Eve");
   expect(field().value).toBe("Eve");
   // The graph shows them too.
-  await screen.findByText("Main person");
+  await screen.findByText("Center");
   key("Enter");
   await screen.findByText("Eve is added.");
   expect(linkBetween("dan", "eve")).toBeDefined();
@@ -715,7 +715,7 @@ test("can be left when the person at the top is gone and other names wait", asyn
   await screen.findByText(/will be linked to the person you choose: “Eve”, “Dan”/);
   press("Done");
   press("Discard it");
-  await screen.findByRole("region", { name: "Main person" });
+  await screen.findByRole("region", { name: "Center" });
   expect(people.size).toBe(2);
 });
 

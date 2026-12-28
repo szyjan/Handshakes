@@ -67,7 +67,7 @@ function answer(address: URL): Response {
   } satisfies GraphAround);
 }
 
-const mainPerson = () => screen.findByRole("region", { name: "Main person" });
+const centerSection = () => screen.findByRole("region", { name: "Center" });
 const lastRequest = () => requests.at(-1)!.searchParams;
 
 beforeEach(() => {
@@ -84,26 +84,26 @@ afterEach(() => {
 
 test("shows how many people each orbit has and shows", async () => {
   render(<App />);
-  within(await mainPerson()).getByText("Ada");
+  within(await centerSection()).getByText("Ada");
   screen.getByRole("row", { name: "Orbit 1 showing 1 of 1,200" });
   screen.getByRole("row", { name: "Distant orbit, 7+ 0" });
   screen.getByRole("row", { name: "Uncharted 1, hidden" });
 });
 
-test("makes a selected person the main person, and Back undoes it", async () => {
+test("makes a selected person the center, and Back undoes it", async () => {
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Ben" }));
-  fireEvent.click(screen.getByRole("button", { name: "Make main person" }));
+  fireEvent.click(screen.getByRole("button", { name: "Center on this person" }));
 
   await screen.findByRole("button", { name: "Ada" });
-  within(await mainPerson()).getByText("Ben");
+  within(await centerSection()).getByText("Ben");
   expect(window.location.search).toBe("?main=ben");
   expect(window.localStorage.getItem("handshakes.main")).toBe("ben");
   expect(screen.queryByRole("region", { name: "Selected person" })).toBeNull();
 
   act(() => window.history.back());
   await screen.findByRole("button", { name: "Ben" });
-  within(await mainPerson()).getByText("Ada");
+  within(await centerSection()).getByText("Ada");
 });
 
 test("shows the path to a person found by search, and clears it", async () => {
@@ -144,16 +144,16 @@ test("says so when no path is known", async () => {
   await screen.findByText("No path is known between Ada and Cleo.");
 });
 
-test("starts with the last main person", async () => {
+test("starts with the last center", async () => {
   window.localStorage.setItem("handshakes.main", "ben");
   render(<App />);
-  within(await mainPerson()).getByText("Ben");
+  within(await centerSection()).getByText("Ben");
 });
 
-test.each(["junk", "deleted"])("falls back when the main person is %s", async (id) => {
+test.each(["junk", "deleted"])("falls back when the center is %s", async (id) => {
   window.localStorage.setItem("handshakes.main", id);
   render(<App />);
-  within(await mainPerson()).getByText("Ada");
+  within(await centerSection()).getByText("Ada");
   expect(window.location.search).toBe("?main=ada");
   expect(window.localStorage.getItem("handshakes.main")).toBe("ada");
 });
@@ -165,7 +165,7 @@ test("the switches ask for a new graph", async () => {
 
   fireEvent.click(screen.getByRole("checkbox", { name: "Handshakes only" }));
   await vi.waitFor(() => expect(lastRequest().get("handshakesOnly")).toBe("true"));
-  within(await mainPerson()).getByText("Ada");
+  within(await centerSection()).getByText("Ada");
 });
 
 test("says so when there is nobody yet", async () => {
@@ -188,6 +188,6 @@ test("can try again after a failure", async () => {
   await screen.findByRole("alert");
   vi.stubGlobal("fetch", async (request: Request) => answer(new URL(request.url)));
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  within(await mainPerson()).getByText("Ada");
+  within(await centerSection()).getByText("Ada");
   expect(screen.queryByRole("alert")).toBeNull();
 });

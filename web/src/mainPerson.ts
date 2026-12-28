@@ -16,7 +16,7 @@ function addressFor(id: string | undefined) {
 }
 
 /**
- * The chosen main person. The choice is in the page address, so every tab has its own and the Back button works.
+ * The chosen center. The choice is in the page address, so every tab has its own and the Back button works.
  * The last one is also remembered in the browser for the next start.
  */
 export function useMainPersonId() {
@@ -33,11 +33,11 @@ export function useMainPersonId() {
     setId(next);
   }, []);
 
-  /** Call this with the main person that the server really used. */
+  /** Call this with the center that the server really used. */
   const confirm = useCallback((used: string) => {
     window.history.replaceState(null, "", addressFor(used));
     window.localStorage.setItem(STORED, used);
-    // From now on this person stays the main one, also when an edit gives somebody else the most links.
+    // From now on this person stays the center, also when an edit gives somebody else the most links.
     setId(used);
   }, []);
 

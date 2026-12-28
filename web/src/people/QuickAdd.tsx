@@ -369,7 +369,7 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
           ) : (
             <>
               <p className="person">{anchor.name}</p>
-              {isMain && <p className="quiet">Main person</p>}
+              {isMain && <p className="quiet">Center</p>}
               <div role="radiogroup" aria-label="Kind of link" className="kinds">
                 {KINDS.map(([kind, label]) => (
                   <label key={kind}>

@@ -19,7 +19,7 @@ const crowded: GraphAround = {
 
 const distance = (person: { x: number; y: number }) => Math.hypot(person.x, person.y);
 
-test("puts the main person in the centre and orbits further out, with a clear gap between them", () => {
+test("puts the center in the middle and orbits further out, with a clear gap between them", () => {
   const placed = placePeople(crowded, 0.55);
   expect(placed).toHaveLength(1 + 1600 + 100);
   expect(placed[0]).toMatchObject({ id: "main", x: 0, y: 0 });

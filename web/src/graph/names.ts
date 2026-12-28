@@ -1,6 +1,6 @@
 export type Side = "left" | "right" | "above" | "below";
 
-/** A person on the lit path, in pixels from the main person, with y going down. */
+/** A person on the lit path, in pixels from the center, with y going down. */
 export interface NamedStar {
   id: string;
   name: string;

@@ -109,7 +109,7 @@ afterEach(() => {
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const mainPerson = () => screen.findByRole("region", { name: "Main person" });
+const centerSection = () => screen.findByRole("region", { name: "Center" });
 
 async function edit(name: string) {
   fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
@@ -123,7 +123,7 @@ test("changes a name, and shows it in the graph's details too", async () => {
   press("Save");
   await screen.findByText("Saved");
   press("Close");
-  await waitFor(async () => within(await mainPerson()).getByText("Ada Falk"));
+  await waitFor(async () => within(await centerSection()).getByText("Ada Falk"));
 });
 
 test("adds, upgrades and removes links", async () => {
@@ -142,7 +142,7 @@ test("adds, upgrades and removes links", async () => {
   expect(linkBetween("ada", "ben")).toBeUndefined();
 });
 
-test("says what else goes before deleting, and then moves on to another main person", async () => {
+test("says what else goes before deleting, and then moves on to another center", async () => {
   render(<App />);
   await edit("Ada");
   press("Delete this person");
@@ -152,25 +152,25 @@ test("says what else goes before deleting, and then moves on to another main per
 
   press("Delete this person");
   press("Delete");
-  await waitFor(async () => within(await mainPerson()).getByText("Ben"));
+  await waitFor(async () => within(await centerSection()).getByText("Ben"));
   expect(people.has("ada")).toBe(false);
 });
 
-test("keeps the main person when somebody else gets the most links", async () => {
+test("keeps the center when somebody else gets the most links", async () => {
   render(<App />);
-  await mainPerson();
+  await centerSection();
   links.push({ ends: ["ben", "cleo"], kind: "met" });
   await edit("Ada");
   type("Name", "Ada Falk");
   press("Save");
   await screen.findByText("Saved");
   press("Close");
-  await waitFor(async () => within(await mainPerson()).getByText("Ada Falk"));
+  await waitFor(async () => within(await centerSection()).getByText("Ada Falk"));
 });
 
 test("shows an edited person again after a click on the empty sky", async () => {
   render(<App />);
-  type("Search for a person", await mainPerson().then(() => "cleo"));
+  type("Search for a person", await centerSection().then(() => "cleo"));
   fireEvent.click(await screen.findByRole("button", { name: "Cleo 0 links" }));
   await edit("Cleo");
   press("Empty sky");
@@ -207,7 +207,7 @@ test("says that a change is saved when only loading it again fails", async () =>
   press("Save");
   await screen.findByText(/The change is saved, but/);
   press("Close");
-  await waitFor(async () => within(await mainPerson()).getByText("Ada Falk"));
+  await waitFor(async () => within(await centerSection()).getByText("Ada Falk"));
 });
 
 test("does not call text saved that was typed later, and says when someone is already linked", async () => {
@@ -233,7 +233,7 @@ test("adds, shows and removes a photo", async () => {
   const photo = await screen.findByAltText("Photo of Ada");
   expect(photo.getAttribute("src")).toBe("/api/pictures/small");
   press("Close");
-  within(await mainPerson()).getByAltText("Photo of Ada");
+  within(await centerSection()).getByAltText("Photo of Ada");
 
   await edit("Ada");
   press("Remove photo");

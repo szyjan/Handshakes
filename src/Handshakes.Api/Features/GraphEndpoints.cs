@@ -15,13 +15,13 @@ public record Orbit(int Distance, int Total, IReadOnlyList<GraphPerson> People);
 
 public record UnchartedPeople(int Total, IReadOnlyList<GraphPerson> People);
 
-/// <summary>The shortest known path from the main person to the target. There are no people on it if no path is known.</summary>
+/// <summary>The shortest known path from the center to the target. There are no people on it if no path is known.</summary>
 /// <param name="OthersExist">Whether other paths have the same length.</param>
 public record PathToTarget(
     GraphPerson Target, IReadOnlyList<GraphPerson> People, IReadOnlyList<GraphLink> Links, bool OthersExist);
 
-/// <summary>The graph around the main person, who is null if there is nobody yet.</summary>
-/// <param name="Links">The links of the main person.</param>
+/// <summary>The graph around the center, who is null if there is nobody yet.</summary>
+/// <param name="Links">The links of the center.</param>
 /// <param name="Path">Null if there is no target, or if the target is not in the graph.</param>
 public record GraphAround(
     GraphPerson? Main,
@@ -41,7 +41,7 @@ public static class GraphEndpoints
 
     public static void MapGraph(this IEndpointRouteBuilder app) => app.MapGet("/api/graph", Get).WithName("GetGraph");
 
-    /// <summary>The people around one main person. Without a main person, the app chooses one.</summary>
+    /// <summary>The people around one center. Without a center, the app chooses one.</summary>
     private static Results<Ok<GraphAround>, NotFound, ValidationProblem> Get(
         GraphStore store,
         string? mainPersonId = null,

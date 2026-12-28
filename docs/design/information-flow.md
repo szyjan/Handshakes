@@ -31,7 +31,7 @@ flowchart TB
     elsewhere -->|"2. pictures"| page
     page -->|"3. changes, small JPEGs"| backend
     backend -->|"4. people, orbits, evidence"| page
-    page <-->|"5. ID of the main person"| local
+    page <-->|"5. ID of the center"| local
     backend <-->|"6. all data"| db
     db -->|"7. names and links"| memory
     backend -->|"8. full copy"| temp
@@ -53,7 +53,7 @@ The backend does the work for numbers 7 and 9 to 13, and 12 and 13 also pass thr
 | 1, 3 | Names, descriptions, links, evidence | The backend checks every value again, whatever the page did |
 | 2, 3 | A picture | The page makes a smaller JPEG, which leaves out what a phone adds, such as the place. The backend accepts only a plain JPEG |
 | 4 | What the page shows | Stored text is shown as text and never run as code. The browser is told not to keep pictures and backups. For names and texts it is not told |
-| 5 | The ID of the last main person, and whether paths light up gradually | No names |
+| 5 | The ID of the last center, and whether paths light up gradually | No names |
 | 6, 7 | Everything in the database. Memory holds only IDs, names, links and which photo belongs to whom | Values reach the database only as parameters |
 | 8, 9 | A full copy of the database, with all pictures | Gets a fingerprint, so that damage is noticed |
 | 10, 11 | A whole backup, when the owner restores it | Treated as if a stranger made it: every table and row is checked before it replaces the current data |
@@ -62,7 +62,7 @@ The backend does the work for numbers 7 and 9 to 13, and 12 and 13 also pass thr
 | 14 | The address of one article, when the owner asks for a preview | Only public websites. No cookies, and nothing about people in the graph unless it is in the address itself |
 | 15 | The page and one picture | Limited in size and time. The page is read as text, and nothing in it is run |
 
-The page address in the browser also holds the ID of the main person, so it ends up in the browser's history.
+The page address in the browser also holds the ID of the center, so it ends up in the browser's history.
 
 ## Where data stays
 
@@ -73,7 +73,7 @@ The page address in the browser also holds the ID of the main person, so it ends
 | Temporary files | A full copy, while a backup is made, added or restored | The work ends, or the next start if the app was stopped halfway or a file was held |
 | Console window and Windows event log | Warnings and errors, perhaps with folder paths. The app does not write names or evidence there on purpose | The window closes, or Windows clears its log |
 | Memory | IDs, names, links | The app stops |
-| Browser storage and history | The ID of the main person, how paths light up, and articles the owner opened | The owner clears the browser |
+| Browser storage and history | The ID of the center, how paths light up, and articles the owner opened | The owner clears the browser |
 | Browser cache (copies the browser keeps to be faster) | Perhaps names, descriptions and evidence texts, because the app does not tell the browser to leave them out | The browser or the owner clears it |
 | Downloaded backups | Everything in the backup | The owner deletes the file |
 

@@ -4,7 +4,7 @@ What we are building and how it fits together today. Reasons are in [decisions.m
 
 ## What Handshakes is
 
-An app for exploring the theory that any two people on earth are at most about six handshakes apart. It shows people as a graph around one main person, finds the shortest path to anyone else, and keeps the evidence for each link.
+An app for exploring the theory that any two people on earth are at most about six handshakes apart. It shows people as a graph around one person, the center, finds the shortest path to anyone else, and keeps the evidence for each link.
 
 ## Who it is for
 
@@ -14,8 +14,8 @@ One user, the owner, in the first version. The goal is for several users to shar
 
 Included:
 
-- The main person in the centre, other people on orbits 1 to 6, and people seven or more links away on a shared distant orbit. Orbits 1 to 6 fit the six handshakes theory. Anyone can be made the main person.
-- People with no known path to the main person are "uncharted" and stay off the orbits.
+- One person as the center, other people on orbits 1 to 6, and people seven or more links away on a shared distant orbit. Orbits 1 to 6 fit the six handshakes theory. The graph can be centered on anyone.
+- People with no known path to the center are "uncharted" and stay off the orbits.
 - Search for a person by part of their name, with or without accents, with the shortest path to them lighting up like a constellation. A switch decides whether the light runs along the path or the whole path appears at once, and the browser remembers it.
 - Adding and editing people and links by hand, many in a row if needed, with an optional photo for each person.
 - Merging two entries that turn out to be the same person.
@@ -34,7 +34,7 @@ Not included:
 
 Done when the owner can:
 
-- change the main person and see the orbits rearrange
+- change the center and see the orbits rearrange
 - search for a name and see the path light up, or be told that no path is known
 - open a link and see its evidence
 - restart the app, including its container, and find everything still there
@@ -117,15 +117,15 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 
 ## How the parts work together
 
-The frontend asks the backend for orbits, paths and details. The backend keeps all names and links in memory to calculate orbits and paths quickly, and SQLite holds the lasting copy. Searching for a name reads SQLite. The chosen main person is part of the page address, so every browser tab has its own. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models. The [design documents](design/README.md) show all of this in diagrams.
+The frontend asks the backend for orbits, paths and details. The backend keeps all names and links in memory to calculate orbits and paths quickly, and SQLite holds the lasting copy. Searching for a name reads SQLite. The ID of the center is part of the page address, so every browser tab has its own. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models. The [design documents](design/README.md) show all of this in diagrams.
 
 ## Words we use
 
-- **Main person**: the person in the centre of the graph.
+- **Center**: the person in the middle of the graph, whom the orbits are drawn around. The code, the API and the page address call this person "main", from its earlier name "main person".
 - **Link**: a connection between two people. There is at most one per pair, and it has no direction. Its kind is "handshake" or "met", and "met" can be upgraded to "handshake".
-- **Orbit**: a ring of people who are the same number of links from the main person.
-- **Distant orbit**: the shared outer ring for people seven or more links from the main person.
-- **Uncharted**: people with no known path to the main person. This can change when the main person changes.
+- **Orbit**: a ring of people who are the same number of links from the center.
+- **Distant orbit**: the shared outer ring for people seven or more links from the center.
+- **Uncharted**: people with no known path to the center. This can change when the center changes.
 - **Path**: the shortest known chain of links between two people. The app says "shortest known path", because a missing link can hide a shorter one.
 - **Contributor**: someone who adds data to the app. In the first version, only the owner.
 - **Evidence**: a note, quote, photo or article attached to a link.

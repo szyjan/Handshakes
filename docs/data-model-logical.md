@@ -88,13 +88,13 @@ An article can hold its own quote and preview picture. To add more quotes or pho
 ### Contributors
 
 19. In the first version there is one contributor, the owner. This is not a login: it only records who added what.
-20. The person connected to the contributor is the main person when the app opens for the first time. Until someone is connected, it is the person with the most links.
+20. The person connected to the contributor is the center when the app opens for the first time. Until someone is connected, it is the person with the most links.
 
 ## Calculated, not stored
 
 - **Documented or unconfirmed:** a link is documented when it has at least one evidence item.
 - **Orbits, distances, paths and uncharted people:** worked out from the links. See D9 in [decisions.md](decisions.md).
-- **Main person:** a choice made in the browser, not a fact about the graph.
+- **Center:** a choice made in the browser, not a fact about the graph.
 
 ## Left out for now
 

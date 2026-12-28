@@ -8,7 +8,7 @@ export const UNCHARTED = 8;
 const LANES = 3;
 
 interface Ring {
-  /** The distance from the centre to the middle of the ring. */
+  /** The distance from the center to the middle of the ring. */
   radius: number;
   /** How far people may be from the middle, so that a crowded orbit spreads out over a band. */
   band: number;
@@ -18,7 +18,7 @@ interface Ring {
 
 const MAIN_SIZE = 15;
 
-/** The main person, orbits 1 to 7 and the uncharted ring. */
+/** The center, orbits 1 to 7 and the uncharted ring. */
 const RINGS: Ring[] = [
   { radius: 0, band: 0, color: "#ffffff", dotSize: MAIN_SIZE },
   { radius: 138, band: 20, color: "#ffd166", dotSize: 7 },
@@ -42,7 +42,7 @@ export function ring(orbit: number): Ring {
 export interface PlacedPerson {
   id: string;
   name: string;
-  /** 0 is the main person, 1 to 7 are the orbits, and 8 is uncharted. */
+  /** 0 is the center, 1 to 7 are the orbits, and 8 is uncharted. */
   orbit: number;
   x: number;
   y: number;

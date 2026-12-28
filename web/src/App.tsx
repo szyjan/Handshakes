@@ -54,7 +54,7 @@ export function App() {
           return;
         }
         setGraph(answer);
-        // Someone who is not in the graph any more, or who is the main person, has no path to show.
+        // Someone who is not in the graph any more, or who is the center already, has no path to show.
         if (!answer.path || answer.path.target.id === answer.main?.id) setSelected(undefined);
         setFailed(false);
         if (answer.main) confirm(answer.main.id);
@@ -151,7 +151,7 @@ export function App() {
           <MergePeople
             person={panel.person}
             onMerged={(kept, removedId) => {
-              // Otherwise the server would choose another main person, because the old one does not exist any more.
+              // Otherwise the server would choose another center, because the old one does not exist any more.
               if (removedId === graph?.main?.id) makeMain(kept);
               else if (kept.id !== graph?.main?.id) setSelected(kept);
               updateAdding(removedId, kept);
@@ -186,8 +186,8 @@ export function App() {
             <div className="buttons">
               <button onClick={() => setPanel({ kind: "backups" })}>Backups</button>
             </div>
-            <section aria-label="Main person">
-              <h2>Main person</h2>
+            <section aria-label="Center">
+              <h2>Center</h2>
               <p className="person">{graph.main.name}</p>
               <Photo person={graph.main} />
               <div className="buttons">
@@ -224,7 +224,7 @@ export function App() {
                   >
                     Add people
                   </button>
-                  <button onClick={() => makeMain(selected)}>Make main person</button>
+                  <button onClick={() => makeMain(selected)}>Center on this person</button>
                   <button aria-label={`Edit ${shown.name}`} onClick={() => setPanel({ kind: "edit", id: selected.id })}>
                     Edit
                   </button>

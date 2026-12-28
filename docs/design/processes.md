@@ -46,7 +46,7 @@ sequenceDiagram
     participant Memory as Graph in memory
 
     Owner->>Page: opens the app, or selects someone
-    Page->>Backend: main person, selected person, switches
+    Page->>Backend: center, selected person, switches
     Backend->>Memory: read the current graph once
     Backend->>Backend: work out orbits and the shortest path
     Backend-->>Page: people to draw, counts and the path

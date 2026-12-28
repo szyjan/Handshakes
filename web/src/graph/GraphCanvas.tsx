@@ -34,7 +34,7 @@ export function GraphCanvas({ graph, gradually, onSelect }: Props) {
 
   return (
     <div className="graph">
-      <div ref={container} className="drawing" role="img" aria-label="People on orbits around the main person" />
+      <div ref={container} className="drawing" role="img" aria-label="People on orbits around the center" />
       {failed && <p role="alert">This browser could not draw the graph. Check that WebGL is switched on.</p>}
     </div>
   );

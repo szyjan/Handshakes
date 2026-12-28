@@ -99,7 +99,7 @@ function nearest(point: Point) {
   return screen.graph.nodes().sort((a, b) => distance(a) - distance(b))[0];
 }
 
-test("always shows the name of the main person, and of nobody from before", () => {
+test("always shows the name of the center, and of nobody from before", () => {
   const drawing = new Drawing(document.createElement("div"), () => {});
   drawing.show(around("Ada", ["Ben", "Cleo"]), true);
   expect(named()).toEqual(["Ada"]);

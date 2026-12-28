@@ -4,7 +4,7 @@ import { placeNames, type NamedStar } from "./names";
 const star = (name: string, x: number, y: number): NamedStar => ({ id: name, name, x, y, radius: 10 });
 const sides = (...path: NamedStar[]) => Object.fromEntries(placeNames(path));
 
-test("keeps the name of the main person away from the first line", () => {
+test("keeps the name of the center away from the first line", () => {
   expect(sides(star("Ada", 0, 0), star("Ben", 0, 100)).Ada).toBe("above");
   expect(sides(star("Ada", 0, 0), star("Ben", 0, -100)).Ada).toBe("below");
 });

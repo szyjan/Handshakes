@@ -9,9 +9,9 @@ Every step ends with something the owner can try. A step is finished when its ch
 ### 1. Tools and drawing trial
 
 - Install the .NET 10 SDK and Node.js on D, with package caches on D.
-- Draw 10,000 made-up people and about 50,000 links with sigma.js 4: orbits 1 to 6, the distant orbit, changing the main person and a lit path. This is throwaway code.
-- Try drawing all links, and only those of the main person and the lit path. Also try showing photos on the dots when zoomed in. Record what the app will use, and fix the exact sigma.js version.
-- **Result:** sigma.js 4.1.4 stays. Draw only the main person's links and the lit path, because all links together look like a tangle. Photos on the dots work. The limit on crowded orbits is for readability, not speed.
+- Draw 10,000 made-up people and about 50,000 links with sigma.js 4: orbits 1 to 6, the distant orbit, changing the center and a lit path. This is throwaway code.
+- Try drawing all links, and only those of the center and of the lit path. Also try showing photos on the dots when zoomed in. Record what the app will use, and fix the exact sigma.js version.
+- **Result:** sigma.js 4.1.4 stays. Draw only the center's links and the lit path, because all links together look like a tangle. Photos on the dots work. The limit on crowded orbits is for readability, not speed.
 - **Check:** on the owner's PC, moving and zooming feels smooth, orbits are readable and the path stands out. If not, try PixiJS.
 
 ### 2. Thin working app
@@ -20,9 +20,9 @@ Every step ends with something the owner can try. A step is finished when its ch
 - Database changes go through EF Core migrations (numbered upgrade scripts) from the start.
 - **Check:** the app starts, shows sample people from the database, and still has them after a restart.
 
-### 3. Orbits and main person
+### 3. Orbits and the center
 
-- Orbit calculation, changing the main person and the "handshakes only" switch.
+- Orbit calculation, changing the center and the "handshakes only" switch.
 - A limit on how many people each orbit draws, with a "showing X of Y" count. The uncharted count, and a switch that shows a limited number of uncharted people as faint dots.
 - **Result:** an orbit draws at most 100, 150, 200 or 250 people for orbits 1 to 4, and 300 further out, because inner orbits are shorter. At most 100 uncharted people are drawn. Dots shrink when the window is small or an orbit is full, so that they stay apart.
 - **Check:** small hand-made graphs give the expected orbits, including 6, 7 and no path. A crowded sample stays readable.
@@ -95,9 +95,9 @@ Every step ends with something the owner can try. A step is finished when its ch
 ## Paths
 
 - Only people and links are stored. Orbits and paths are calculated in memory.
-- The frontend sends the main person and the switch with each request, so two browser tabs do not affect each other.
-- Orbits are calculated again for every request, because this takes only a few milliseconds. If that becomes too slow, the backend may keep the latest results in memory, labelled with the main person, the switch and a graph version number that every change raises.
-- When several paths are equally short, the app picks the one with the most handshakes, then compares IDs in order from the main person, and says that others exist.
+- The frontend sends the center and the switch with each request, so two browser tabs do not affect each other.
+- Orbits are calculated again for every request, because this takes only a few milliseconds. If that becomes too slow, the backend may keep the latest results in memory, labelled with the center, the switch and a graph version number that every change raises.
+- When several paths are equally short, the app picks the one with the most handshakes, then compares IDs in order from the center, and says that others exist.
 - The database is written first. The copy in memory changes only after that succeeds.
 
 ## Postponed: import
