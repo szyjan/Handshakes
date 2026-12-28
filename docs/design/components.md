@@ -87,13 +87,13 @@ Some arrows are left out above to keep the picture readable. `Backup` also uses 
 
 ## Frontend
 
-Everything is in `web/src`. `App` holds what is chosen, and shows one panel at a time beside the graph.
+Everything is in `web/src`. `App` holds what is chosen, and shows one panel at a time beside the graph. `QuickAdd` stays in memory while another panel is open, so that names not saved yet are kept.
 
 ```mermaid
 flowchart TB
     app["App<br/>what is chosen, and which panel is open"]
     main["mainPerson<br/>page address and browser storage"]
-    panels["Side panel<br/>PersonSearch, PathDetails,<br/>AddPerson, EditPerson, MergePeople,<br/>LinkEvidence, EvidenceForm, Backups"]
+    panels["Side panel<br/>PersonSearch, PathDetails,<br/>QuickAdd, EditPerson, MergePeople,<br/>LinkEvidence, EvidenceForm, Backups"]
     subgraph drawing["graph: the picture"]
         canvas["GraphCanvas"]
         draw["drawing, layout, names,<br/>background, star"]

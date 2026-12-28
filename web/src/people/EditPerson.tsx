@@ -55,11 +55,11 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onCl
   }, [id, save]);
 
   /** Saves something, and then shows what the server has now. */
-  const change = (work: () => Promise<void>) =>
+  const change = (work: () => Promise<void>, nameNow = saved?.name ?? person?.name ?? name) =>
     save(async () => {
       setNote(undefined);
       await work();
-      onChanged({ id, name });
+      onChanged({ id, name: nameNow });
       try {
         setPerson(await getPerson(id));
       } catch {
@@ -93,7 +93,7 @@ export function EditPerson({ id, onChanged, onDeleted, onOpenLink, onMerge, onCl
           void change(async () => {
             await changePerson(id, { name, description });
             setSaved({ name, description });
-          });
+          }, name);
         }}
       >
         <h2>Edit {person.name}</h2>

@@ -116,47 +116,6 @@ async function edit(name: string) {
   await screen.findByRole("heading", { name: `Edit ${name}` });
 }
 
-test("adds a person linked to the main person, and selects them", async () => {
-  render(<App />);
-  await mainPerson();
-  press("Add a person");
-  type("Name", "Dan");
-  type("Description (optional)", "from work");
-  fireEvent.click(screen.getByRole("radio", { name: "They met" }));
-  press("Add");
-
-  within(await screen.findByRole("region", { name: "Selected person" })).getByText("Dan");
-  expect(people.get("dan")).toMatchObject({ name: "Dan", description: "from work" });
-  expect(linkBetween("dan", "ada")?.kind).toBe("met");
-});
-
-test("adds a person without a link, also as the first one", async () => {
-  people.clear();
-  links = [];
-  render(<App />);
-  await screen.findByText("There is nobody in this graph yet.");
-  press("Add a person");
-  expect(screen.queryByRole("radio")).toBeNull();
-  type("Name", "Dan");
-  press("Add");
-  within(await mainPerson()).getByText("Dan");
-  expect(links).toHaveLength(0);
-});
-
-test("keeps what was typed when the server refuses it, and says why", async () => {
-  render(<App />);
-  await mainPerson();
-  press("Add a person");
-  type("Name", "!");
-  failing = 400;
-  press("Add");
-  await screen.findByText("A name needs at least one letter or digit.");
-  failing = 500;
-  press("Add");
-  await screen.findByText(/This did not work/);
-  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("!");
-});
-
 test("changes a name, and shows it in the graph's details too", async () => {
   render(<App />);
   await edit("Ada");
