@@ -21,6 +21,7 @@ Read these before planning work, and keep them current:
 - `docs/plan.md`: the build steps for the first version
 - `docs/data-model-logical.md`: what we store and the rules for it
 - `docs/data-model-physical.md`: the tables, indexes and files
+- `docs/design/`: the component, process, information flow, security and infrastructure views. Its `README.md` says which one to update when
 - `docs/status.md`: what is done, in progress, next and still open
 
 ## How to work

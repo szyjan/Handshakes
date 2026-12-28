@@ -17,6 +17,7 @@ Where the project stands right now.
 - Step 7: photos of people, evidence on links and article previews
 - Step 8: merging two people
 - Linters and formatters for the backend and the frontend, and a GitHub check that runs everything for each pull request
+- Design documents with five views of the app, see [design](design/README.md)
 
 ## In progress
 
