@@ -17,12 +17,13 @@ Where the project stands right now.
 - Step 7: photos of people, evidence on links and article previews
 - Step 8: merging two people
 - Linters and formatters for the backend and the frontend, and a GitHub check that runs everything for each pull request
+- Adding people quickly, one after another, see [plan.md](plan.md#before-step-9-adding-people-quickly)
 - Step 10: the app in a container, in Rancher Desktop, with a check on GitHub
 - Design documents with five views of the app, see [design](design/README.md)
 
 ## In progress
 
-Adding people quickly, one after another: built, and waits for the owner to try it. Details are in [plan.md](plan.md#before-step-9-adding-people-quickly)
+Nothing.
 
 ## Next
 
