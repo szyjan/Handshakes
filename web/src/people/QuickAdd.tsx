@@ -1,4 +1,13 @@
-import { useEffect, useEffectEvent, useId, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import {
   addPerson,
   findLinkKind,
@@ -77,6 +86,8 @@ const peopleMatch = (count: number) => amountOf(count, "person matches", "people
 export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnchor, onAdded, onEdit, onClose }: Props) {
   const ids = useId();
   const field = useRef<HTMLInputElement>(null);
+  const asideBox = useRef<HTMLDivElement>(null);
+  const clickBeganAside = useRef(false);
   const [entry, dispatch] = useReducer(entryReducer, newEntry);
   /** What to do once the owner agrees to lose what is typed. */
   const [leaving, setLeaving] = useState<{ go: () => void }>();
@@ -305,6 +316,20 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
     }
   };
 
+  /**
+   * After one click on a name that is aside, everything below it moves. The second click of a double click would hit
+   * something else, such as another name, or take the focus from the name field. The other way round, a name that goes
+   * aside during a double click must not be discarded by it.
+   */
+  const ignoreSecondClick = (event: MouseEvent) => {
+    const isAside = asideBox.current?.contains(event.target as Node) ?? false;
+    if (event.type === "mousedown" && event.detail <= 1) clickBeganAside.current = isAside;
+    if (event.detail > 1 && (isAside || clickBeganAside.current)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
   const leave = (go: () => void) => (unsaved ? setLeaving({ go }) : go());
 
   const about = (match: Match) => {
@@ -316,7 +341,12 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
   };
 
   return (
-    <section aria-label="Add people" hidden={hidden}>
+    <section
+      aria-label="Add people"
+      hidden={hidden}
+      onMouseDownCapture={ignoreSecondClick}
+      onClickCapture={ignoreSecondClick}
+    >
       {anchor === "gone" ? (
         <>
           <h2>Add people</h2>
@@ -355,7 +385,7 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
               </div>
             </>
           )}
-          <div role="alert">
+          <div role="alert" ref={asideBox}>
             {aside.length > 0 && (
               <ul className="question aside" aria-label="Not added yet">
                 {aside.map((one) => (
@@ -365,9 +395,7 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
                       <button
                         className="small"
                         aria-label={`Go back to ${nameOf(one.draft)}`}
-                        onClick={(event) => {
-                          // The second click of a double click would hit the row of the name that made room.
-                          if (event.detail > 1) return;
+                        onClick={() => {
                           dispatch({ do: "takeBack", id: one.id });
                           field.current?.focus();
                         }}
@@ -377,9 +405,7 @@ export function QuickAdd({ hidden, anchor, isMain, added, handshakesOnly, onAnch
                       <button
                         className="small"
                         aria-label={`Discard ${nameOf(one.draft)}`}
-                        onClick={(event) => {
-                          // The second click of a double click would hit the next name, which moves up.
-                          if (event.detail > 1) return;
+                        onClick={() => {
                           dispatch({ do: "discardAside", id: one.id });
                           field.current?.focus();
                         }}

@@ -725,10 +725,31 @@ test("pressing Enter or clicking twice by accident does not bring back or discar
   screen.getByText("Press ↑ to go back to “ben”.");
   expect(field().value).toBe("");
 
-  const twice = (name: string) => fireEvent.click(screen.getByRole("button", { name }), { detail: 2 });
+  const twice = (name: string) => {
+    const button = screen.getByRole("button", { name });
+    // Refused by the page, so the browser keeps the focus where it is.
+    expect(fireEvent.mouseDown(button, { detail: 1 })).toBe(true);
+    expect(fireEvent.mouseDown(button, { detail: 2 })).toBe(false);
+    fireEvent.click(button, { detail: 2 });
+  };
   twice("Discard cleo");
   twice("Go back to cleo");
   expect(field().value).toBe("");
   screen.getByText(/“ben” is not added yet/);
   screen.getByText(/“cleo” is not added yet/);
+
+  // The box can also appear under the second click of a double click that began in a field.
+  fireEvent.mouseDown(field(), { detail: 1 });
+  fireEvent.click(screen.getByRole("button", { name: "Discard cleo" }), { detail: 2 });
+  screen.getByText(/“cleo” is not added yet/);
+
+  // When the last one goes, the fields move up, under the second click.
+  press("Discard cleo");
+  fireEvent.mouseDown(screen.getByRole("button", { name: "Discard ben" }), { detail: 1 });
+  press("Discard ben");
+  const description = screen.getByLabelText(/^Description/);
+  expect(fireEvent.mouseDown(description, { detail: 2 })).toBe(false);
+  // A double click that begins in a field still selects a word there.
+  expect(fireEvent.mouseDown(description, { detail: 1 })).toBe(true);
+  expect(fireEvent.mouseDown(description, { detail: 2 })).toBe(true);
 });
