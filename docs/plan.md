@@ -72,7 +72,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 - The same app in a container on Rancher, with its data in a named volume (storage that Rancher manages, now on D).
 - The port is published on `127.0.0.1` only. Without a login, any other device that reaches the app could change the graph, see D6.
 - The container has its own copy of the data. The direct app holds the main copy.
-- **Result:** `container.cmd` builds, starts, updates and stops it at http://localhost:5081. How to use it is in [overview.md](overview.md#container), the reasons are in D15.
+- **Result:** `container.cmd` builds, starts, updates and stops it at http://localhost:5081. How to use it is in [overview.md](overview.md#container), the reasons are in D15. On the owner's PC, a sample backup of 7.6 MB went in and was restored in about 4 seconds, and other addresses of the PC refused the connection. The build cache was 2.7 GB after the first build.
 - **Check:** restore a backup into the container, recreate the container, and everything is still there. On the owner's PC, another device cannot connect to port 5081 at all. Any answer, also an error page, means that the app is exposed.
 
 ### 11. Final check

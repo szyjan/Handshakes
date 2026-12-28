@@ -39,7 +39,6 @@ On Windows, these run from the repository folder and install what is missing:
 
 - `start.cmd`: build, then serve the app at http://localhost:5080 with 10,000 made-up people
 - `test.cmd`: every check, backend and frontend. GitHub runs the same checks on Windows and Linux for every pull request, see `.github/workflows/checks.yml`, and also checks that the two generated files below are committed
-
 - `container.cmd`: the same app in a container at http://localhost:5081, see "Container" in `docs/overview.md`
 
 Separately, on any system:

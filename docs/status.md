@@ -17,7 +17,7 @@ Where the project stands right now.
 - Step 7: photos of people, evidence on links and article previews
 - Step 8: merging two people
 - Linters and formatters for the backend and the frontend, and a GitHub check that runs everything for each pull request
-- Step 10: the app in a container, with a check on GitHub. Not tried with Rancher on the owner's computer yet
+- Step 10: the app in a container, in Rancher Desktop, with a check on GitHub
 - Design documents with five views of the app, see [design](design/README.md)
 
 ## In progress
@@ -26,8 +26,7 @@ Nothing
 
 ## Next
 
-1. Try the container on the owner's computer
-2. Step 11 of the plan: the final check
+1. Step 11 of the plan: the final check
 
 Step 9, importing files, is postponed (D14).
 
