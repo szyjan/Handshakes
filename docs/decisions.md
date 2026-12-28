@@ -2,9 +2,27 @@
 
 Why we chose things, newest first. When a decision changes, add a new entry and mark the old one as replaced.
 
+## D15: The container has its own data, and only this computer can reach it (2026-12-28)
+
+- Status: accepted
+- Problem: the app has no login (D6). Inside a container it has to listen to every address, so its own "localhost only" setting no longer protects it.
+- Decision: `compose.yaml` opens the port on `127.0.0.1` only, and `container.cmd` checks on Windows that this is really so, and otherwise stops the app. The container runs without administrator rights and can only write to its data. Its data is in a volume that Docker Compose cannot delete.
+- Why: a named volume is faster and safer for SQLite than a Windows folder. The image has no shell or package manager, which leaves less to attack.
+- Alternatives: sharing the data folder with the direct app, which risks two apps in one database. Packing files that were built on the PC, which depends on what is installed there.
+- Consequences: changes made in the container are not in the direct app, and the other way around. Backups move data between them. Backups made in the container are in the same volume as the data, so download the ones that matter. The base images follow a major version instead of an exact one, so updates need no change in the code, but two builds can differ. Article previews refuse private addresses and the networks of the computer. The container only sees its own networks, so it does not recognise the computer itself, or a device on an office network, if they have public addresses. Before the app can be reached from anywhere else, for example on Azure, it needs a login.
+
+## D14: The first version has no file import (2026-12-28)
+
+- Status: accepted, changes D3
+- Problem: without the exports of D13, importing only helps someone who already keeps their contacts in a spreadsheet.
+- Decision: postpone importing files. People are added by hand.
+- Why: the container is more useful now.
+- Alternatives: building the import first, or right after the container.
+- Consequences: filling a large graph takes longer. What was agreed about importing stays in [plan.md](plan.md#postponed-import), and the data model still has room for it.
+
 ## D13: Social media contacts come from the owner's own exports (2026-12-27)
 
-- Status: proposed
+- Status: rejected by the owner on 2026-12-28. The app does not read these exports. Collecting from the pages of these sites stays ruled out
 - Problem: the owner wants to fill the graph with people from Facebook and LinkedIn.
 - Decision: import the files that both sites let their users download. Never collect data from their pages automatically.
 - Why: Facebook forbids automatic collection without its written permission, and LinkedIn bans it too, so the owner could lose their account. LinkedIn's interface for programs is only for approved developers and gives no connections of connections. Facebook's shows only friends who use the same app.
@@ -67,7 +85,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 
 ## D6: Access protection comes later (2026-12-27)
 
-- Status: accepted
+- Status: accepted, see D15 for the container
 - Problem: the app has no login, so other devices might be able to reach it, above all when it runs as a container.
 - Decision: do not work on this in the first versions.
 - Why: only the owner uses the app at first.
@@ -94,7 +112,7 @@ Why we chose things, newest first. When a decision changes, add a new entry and 
 
 ## D3: Public sources wait for version two (2026-12-27)
 
-- Status: accepted
+- Status: accepted, but file import is postponed, see D14
 - Problem: the owner wants manual entry, file import and automatic collection of famous people. Doing all three at once delays a usable app.
 - Decision: the first version has manual entry, file import and sample data. Public sources come in version two.
 - Why: the graph should work well before it fills with uncertain links.

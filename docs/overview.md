@@ -18,7 +18,6 @@ Included:
 - People with no known path to the main person are "uncharted" and stay off the orbits.
 - Search for a person by part of their name, with or without accents, with the shortest path to them lighting up like a constellation. A switch decides whether the light runs along the path or the whole path appears at once, and the browser remembers it.
 - Adding and editing people and links by hand, many in a row if needed, with an optional photo for each person.
-- Importing people and links from a spreadsheet file (CSV, a plain-text table), with a preview that flags possible duplicates. Importing the same file again does not create copies.
 - Merging two entries that turn out to be the same person.
 - A "handshakes only" switch that hides "met" links and recalculates orbits, paths and uncharted people.
 - Backups of everything, made by hand or by the app itself before a restore, an upgrade or a merge, that can be put back.
@@ -28,13 +27,14 @@ Included:
 
 Not included:
 
+- Importing people and links from a file. This is postponed, see D14.
 - Collecting famous people from public sources. This is planned for version two.
 - Several users, accounts, sharing and putting the app online.
 - Protection against access from other devices. This must be solved before anyone else uses the app.
 
 Done when the owner can:
 
-- import a file, change the main person and see the orbits rearrange
+- change the main person and see the orbits rearrange
 - search for a name and see the path light up, or be told that no path is known
 - open a link and see its evidence
 - restart the app, including its container, and find everything still there
@@ -49,9 +49,41 @@ set "Handshakes__DataFolder=D:\path\to\your\folder"
 
 The app then starts empty. Remove the line to see the sample people again. The two never mix, and each has its own backups.
 
+## Container
+
+A container is the app packed with everything it needs to run. It needs Rancher Desktop, set to the engine "dockerd (moby)", and Node.js to find the time zone of the computer. In the repository folder:
+
+- `container.cmd` starts it at http://localhost:5081. The first time, it also builds it, which takes a few minutes.
+- `container.cmd update` builds it again from the current code, with the newest security updates. Do this after getting new code, and about once a month.
+- `container.cmd stop` stops it.
+
+It starts empty, and its data is separate from `start.cmd`. To copy your data into it, download a backup from the app at http://localhost:5080, then add and restore it at http://localhost:5081.
+
+The data is in the volume `handshakes-data`, together with the backups made there. So download the backups you want to keep. A factory reset of Rancher Desktop deletes the volume, and so does `docker volume prune --all` when the container has been removed.
+
+If the database in the container is damaged, the app no longer starts. Copy the backups out first, then start with a new volume. In the repository folder, with a folder of your choice:
+
+```bat
+docker compose cp app:/data/backups D:\path\to\your\folder
+```
+
+Open that folder and check that the backups are there. **The next commands delete everything in the container, including its backups:**
+
+```bat
+docker compose down
+docker volume rm handshakes-data
+container.cmd
+```
+
+Then add and restore the newest good backup on the page.
+
+Builds leave files behind that make later builds faster. `docker builder prune` removes them if they take too much space.
+
 ## Ideas for later
 
 Not planned yet, but the design should not block them.
+
+- **Importing files.** People and links from a spreadsheet, with a preview that flags possible duplicates. The details are in [plan.md](plan.md#postponed-import).
 
 - **The graph through time.** Check whether two people were connected at a given time, based on evidence. Each evidence item already has room for two dates: when the event happened, and when the evidence was added to the app. That separates what was true from what we knew, and when. The effect on the data is described in the [logical data model](data-model-logical.md#idea-the-graph-through-time).
 
@@ -85,7 +117,7 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 
 ## How the parts work together
 
-The frontend asks the backend for orbits, paths and details. The backend keeps all names and links in memory to calculate orbits and paths quickly, and SQLite holds the lasting copy. Searching for a name reads SQLite. The chosen main person is part of the page address, so every browser tab has its own. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models.
+The frontend asks the backend for orbits, paths and details. The backend keeps all names and links in memory to calculate orbits and paths quickly, and SQLite holds the lasting copy. Searching for a name reads SQLite. The chosen main person is part of the page address, so every browser tab has its own. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models. The [design documents](design/README.md) show all of this in diagrams.
 
 ## Words we use
 

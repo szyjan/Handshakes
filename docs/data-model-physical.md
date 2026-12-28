@@ -2,7 +2,7 @@
 
 How the data is stored: one SQLite database file, which also holds the pictures. What the data means, and the rules behind it, are in [data-model-logical.md](data-model-logical.md).
 
-All tables except ImportIdentities are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. ImportIdentities is still a design, and arrives with the [plan](plan.md) step that needs it.
+All tables except ImportIdentities are built. Their exact definition is in the EF Core migrations in `src/Handshakes.Api/Data/Migrations`, and this page must match it. ImportIdentities waits for importing, which is postponed (D14).
 
 ## Diagram
 

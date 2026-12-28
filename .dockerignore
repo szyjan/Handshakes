@@ -1,0 +1,23 @@
+# Only what the build needs goes into the image. Everything else is left out, also when it is added later.
+*
+!global.json
+!Directory.Build.props
+!.editorconfig
+!src
+!web
+
+**/bin
+**/obj
+**/node_modules
+**/wwwroot
+
+# The same private files that .gitignore keeps out of the repository
+**/.env*
+**/local-env.cmd
+**/*.db
+**/*.db-*
+**/handshakes-*.zip
+**/Connections*
+**/your_friends*
+**/*_LinkedInDataExport*
+**/facebook-*

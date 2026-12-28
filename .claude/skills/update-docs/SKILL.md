@@ -10,6 +10,7 @@ The docs are for two readers: the user, who wants to see where the project stand
 | File | Holds | Change it when |
 | :- | :- | :- |
 | `docs/overview.md` | What we are building and how it fits together today | Scope or structure changes |
+| `docs/design/` | Five views with diagrams: components, processes, information flow, security, infrastructure | See the table in its `README.md` |
 | `docs/decisions.md` | Why we chose things | A decision is made or replaced |
 | `docs/status.md` | What is done, in progress, next and still open | Any work finishes or priorities change |
 | `AGENTS.md` | Rules, stack and exact commands for agents | A command, rule or the stack changes |

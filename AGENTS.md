@@ -21,6 +21,7 @@ Read these before planning work, and keep them current:
 - `docs/plan.md`: the build steps for the first version
 - `docs/data-model-logical.md`: what we store and the rules for it
 - `docs/data-model-physical.md`: the tables, indexes and files
+- `docs/design/`: the component, process, information flow, security and infrastructure views. Its `README.md` says which one to update when
 - `docs/status.md`: what is done, in progress, next and still open
 
 ## How to work
@@ -34,22 +35,24 @@ Read these before planning work, and keep them current:
 
 ## Commands
 
-On Windows, both run from the repository folder and install what is missing:
+On Windows, these run from the repository folder and install what is missing:
 
 - `start.cmd`: build, then serve the app at http://localhost:5080 with 10,000 made-up people
 - `test.cmd`: every check, backend and frontend. GitHub runs the same checks on Windows and Linux for every pull request, see `.github/workflows/checks.yml`, and also checks that the two generated files below are committed
+- `container.cmd`: the same app in a container at http://localhost:5081, see "Container" in `docs/overview.md`
 
 Separately, on any system:
 
 - Backend: `dotnet build`, `dotnet test`
 - Style and common mistakes: `dotnet format` and, in `web/`, `npm run format` fix the style. `npm run lint` also finds mistakes. The .NET analyzers run in every build. Fix what a rule finds. If a rule is wrong for one place, switch it off there with a comment that says why.
 - Frontend, in `web/`: `npm ci`, `npm run build`, `npm test`, and `npm run dev` for a page that reloads while you edit (the backend must be running)
+- Container: `tests/container.sh` builds it and checks it, with its own data (needs Docker, curl and jq). GitHub runs it too.
 - After changing the API: `dotnet build` writes `web/api/handshakes.json`, then `npm run api-types` in `web/` updates the frontend's types. Commit both files.
 - After changing the database classes: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Handshakes.Api --output-dir Data/Migrations`. The setting `Handshakes__DataFolder` must be set to any folder. Never edit a migration that is on `main`.
 
 After changing a shader (`web/src/graph/star.ts`), look at the page on Windows with a real graphics card before merging. The tests do not run shaders, and Windows can refuse one that works elsewhere.
 
-Settings that belong to one computer, such as tool paths, go in `local-env.cmd`, which git ignores and both commands load.
+Settings that belong to one computer, such as tool paths, go in `local-env.cmd`, which git ignores and these commands load.
 
 ## Rules
 
