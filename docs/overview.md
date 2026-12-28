@@ -117,7 +117,7 @@ Proposed to the owner and not objected to. Cheap to change until they are built.
 
 ## How the parts work together
 
-The frontend asks the backend for orbits, paths and details. The backend keeps all names and links in memory to calculate orbits and paths quickly, and SQLite holds the lasting copy. Searching for a name reads SQLite. The chosen main person is part of the page address, so every browser tab has its own. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models.
+The frontend asks the backend for orbits, paths and details. The backend keeps all names and links in memory to calculate orbits and paths quickly, and SQLite holds the lasting copy. Searching for a name reads SQLite. The chosen main person is part of the page address, so every browser tab has its own. The backend also serves the finished frontend, so there is one address to open. The reasons are in D8 and D9 of [decisions.md](decisions.md), the build steps are in [plan.md](plan.md), and the stored data is described in the [logical](data-model-logical.md) and [physical](data-model-physical.md) data models. The [design documents](design/README.md) show all of this in diagrams.
 
 ## Words we use
 
