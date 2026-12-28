@@ -1,0 +1,29 @@
+# How the container runs. Use container.cmd, which also makes the volume and checks who can reach the app.
+name: ${HANDSHAKES_NAME:-handshakes}
+
+services:
+  app:
+    image: ${HANDSHAKES_NAME:-handshakes}
+    build: .
+    ports:
+      # Only this computer can reach the app. It has no login, so never remove 127.0.0.1, see D6 in docs/decisions.md.
+      - "127.0.0.1:${HANDSHAKES_PORT:-5081}:8080"
+    volumes:
+      - data:/data
+    environment:
+      # For the names of backups, and for what counts as today.
+      TZ: ${HANDSHAKES_TIME_ZONE:-UTC}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  data:
+    name: ${HANDSHAKES_NAME:-handshakes}-data
+    # Compose never deletes an external volume, not even with "down --volumes".
+    external: true

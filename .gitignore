@@ -28,7 +28,7 @@ local-env.cmd
 # Material prepared for reviewers
 .review/
 
-# Contacts exported from LinkedIn and Facebook
+# Contacts exported from LinkedIn and Facebook. The app does not read them, but one could be left here
 Connections*.csv
 Connections*.xlsx
 your_friends*.json

@@ -63,30 +63,25 @@ Every step ends with something the owner can try. A step is finished when its ch
 - **Result:** every merge makes its own backup, so that any one can be undone. This is easy to change later. The backups panel can delete all of these backups at once. If anything about the two people changed after the preview, the app asks the owner to look again. With 5,000 links on each side, 1,000 of them to the same people, a merge took about 1 second.
 - **Check:** links and evidence end up on the person who is kept, with the right photo. Restoring the backup undoes a wrong merge, along with anything changed since.
 
-### 9. Import
+### 9. Import (postponed)
 
-- CSV import with a preview and duplicate warnings. For each possible duplicate, the owner picks "same person" or "new person". It accepts commas or semicolons and the text encodings Excel uses. The app backs up first.
-- If the owner accepts D13, it also reads the owner's own exports from LinkedIn (`Connections.csv`) and Facebook (the friends list as JSON), see D13. Their contents change, so check the column and field names of a recent export first. The owner shares only those names, or a copy with made-up people. The real file stays out of the repository. The owner says who counts as "handshake" or "met".
-- Merging moves the import identities too. A test fails until it does.
-- Reading, checking and previewing the file happen before the change is saved, so that other edits do not have to wait for them. Time the saving with 10,000 people and 50,000 links.
-- **Check:** use a file saved from the owner's Excel. Importing it twice changes nothing the second time, even after a merge. Two people with the same name stay separate.
+- The owner postponed importing files, see D14. What was planned is under [Postponed: import](#postponed-import).
 
 ### 10. Container
 
 - The same app in a container on Rancher, with its data in a named volume (storage that Rancher manages, now on D).
 - The port is published on `127.0.0.1` only. Without a login, any other device that reaches the app could change the graph, see D6.
 - The container has its own copy of the data. The direct app holds the main copy.
-- **Check:** restore a backup into the container, recreate the container, and everything is still there.
+- **Result:** `container.cmd` builds, starts, updates and stops it at http://localhost:5081. How to use it is in [overview.md](overview.md#container), the reasons are in D15.
+- **Check:** restore a backup into the container, recreate the container, and everything is still there. On the owner's PC, another device cannot connect to port 5081 at all. Any answer, also an error page, means that the app is exposed.
 
 ### 11. Final check
 
 - Go through "Done when" in the overview together, on the owner's PC.
 
-## Data and import files
+## Data
 
 - What is stored, and the rules for links, evidence and merging, are in [data-model-logical.md](data-model-logical.md). The tables are in [data-model-physical.md](data-model-physical.md).
-- An import has one file for people and one for links. Every person row has an ID, and link rows use those IDs.
-- The owner picks or names the source in the preview, so renaming a file does not create copies.
 
 ## Paths
 
@@ -95,3 +90,14 @@ Every step ends with something the owner can try. A step is finished when its ch
 - Orbits are calculated again for every request, because this takes only a few milliseconds. If that becomes too slow, the backend may keep the latest results in memory, labelled with the main person, the switch and a graph version number that every change raises.
 - When several paths are equally short, the app picks the one with the most handshakes, then compares IDs in order from the main person, and says that others exist.
 - The database is written first. The copy in memory changes only after that succeeds.
+
+## Postponed: import
+
+Not part of the first version, see D14. This is what was agreed, for when it is built.
+
+- CSV import with a preview and duplicate warnings. For each possible duplicate, the owner picks "same person" or "new person". It accepts commas or semicolons and the text encodings Excel uses. The app backs up first.
+- An import has one file for people and one for links. Every person row has an ID, and link rows use those IDs.
+- The owner picks or names the source in the preview, so renaming a file does not create copies.
+- Merging moves the import identities too. A test fails until it does.
+- Reading, checking and previewing the file happen before the change is saved, so that other edits do not have to wait for them. Time the saving with 10,000 people and 50,000 links.
+- **Check:** use a file saved from the owner's Excel. Importing it twice changes nothing the second time, even after a merge. Two people with the same name stay separate.
