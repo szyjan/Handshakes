@@ -108,9 +108,7 @@ export class Drawing {
       this.paintSky();
       this.fitDots();
     });
-    this.sigma.on("clickNode", ({ node }) =>
-      onSelect({ id: node, name: this.graph.getNodeAttribute(node, "label") }),
-    );
+    this.sigma.on("clickNode", ({ node }) => onSelect({ id: node, name: this.graph.getNodeAttribute(node, "label") }));
     this.sigma.on("clickStage", () => onSelect(undefined));
   }
 

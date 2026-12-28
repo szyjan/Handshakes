@@ -20,6 +20,8 @@ export function GraphCanvas({ graph, gradually, onSelect }: Props) {
       drawing.current = new Drawing(container.current!, onSelect);
     } catch (error) {
       console.error(error);
+      // Only the attempt itself can show that this browser cannot draw.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFailed(true);
     }
     return () => {

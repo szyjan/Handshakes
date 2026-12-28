@@ -12,7 +12,7 @@ namespace Handshakes.Api.Backup;
 public static class BackupDatabase
 {
     /// <summary>In the order in which rows can be added. Deleting goes the other way.</summary>
-    public static readonly IReadOnlyList<Type> Tables = 
+    public static readonly IReadOnlyList<Type> Tables =
         [typeof(Source), typeof(Contributor), typeof(Person), typeof(Link), typeof(Evidence), typeof(Picture)];
 
     /// <summary>The number SQLite gives when a row breaks a rule of its table.</summary>
@@ -232,7 +232,8 @@ public static class BackupDatabase
     /// </summary>
     private static async Task CheckTextAsync(HandshakesDb db, SqliteConnection connection, CancellationToken cancel)
     {
-        var id = string.Join('-', new[] { 8, 4, 4, 4, 12 }.Select(n => string.Concat(Enumerable.Repeat(Hex, n))));
+        int[] groups = [8, 4, 4, 4, 12];
+        var id = string.Join('-', groups.Select(n => string.Concat(Enumerable.Repeat(Hex, n))));
         foreach (var type in Tables.Select(t => db.Model.FindEntityType(t)!))
         {
             foreach (var column in type.GetProperties())

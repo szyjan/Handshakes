@@ -1,6 +1,5 @@
 using System.Net.Sockets;
 using System.Text;
-using Handshakes.Api.Features;
 
 namespace Handshakes.Api.Preview;
 

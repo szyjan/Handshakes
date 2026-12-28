@@ -26,19 +26,29 @@ async function answer(request: Request): Promise<Response> {
       orbits: [],
       links: [],
       uncharted: { total: 0, people: [] },
-      path: target && !gone.includes(target) ? { target: person(target), people: [], links: [], othersExist: false } : null,
+      path:
+        target && !gone.includes(target) ? { target: person(target), people: [], links: [], othersExist: false } : null,
     });
   }
   const [, , , id, part, otherId] = pathname.split("/");
   if (id === undefined) {
     const found = Object.keys(NAMES).filter((one) => one.startsWith(searchParams.get("name")!));
-    return Response.json({ total: found.length, people: found.map((one) => ({ ...person(one), description: null, linkCount: 0 })) });
+    return Response.json({
+      total: found.length,
+      people: found.map((one) => ({ ...person(one), description: null, linkCount: 0 })),
+    });
   }
   if (part !== "merge") return Response.json({ ...person(id), description: null, links: [] });
   if (request.method === "GET") {
     const side = (one: string) => ({ ...person(one), description: `About ${NAMES[one]}`, links: 3 });
     return Response.json({
-      kept: side(id), removed: side(otherId!), movedLinks: 2, shared: [], between: null, version: `${id} ${otherId}`, ...extra,
+      kept: side(id),
+      removed: side(otherId!),
+      movedLinks: 2,
+      shared: [],
+      between: null,
+      version: `${id} ${otherId}`,
+      ...extra,
     });
   }
   sent.push({ path: pathname, body: await request.json() });
@@ -64,7 +74,7 @@ afterEach(() => {
 });
 
 const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
-const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 
 async function choose(name: string) {
   render(<App />);
@@ -85,7 +95,15 @@ test("shows what will change and merges after that", async () => {
         {
           id: "e1",
           type: "note",
-          facts: { text: "A lost note", quotedPerson: null, eventDate: null, url: null, title: null, siteName: null, summary: null },
+          facts: {
+            text: "A lost note",
+            quotedPerson: null,
+            eventDate: null,
+            url: null,
+            title: null,
+            siteName: null,
+            summary: null,
+          },
           pictureId: null,
           addedAt: "2026-12-27T15:33:00Z",
         },

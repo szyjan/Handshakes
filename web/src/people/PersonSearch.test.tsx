@@ -74,7 +74,9 @@ test("says so when nobody is found", async () => {
 
 test("can try again after a failure", async () => {
   let broken = true;
-  answerWith(() => (broken ? new Response(null, { status: 500 }) : Response.json({ total: 1, people: [person("Ola")] })));
+  answerWith(() =>
+    broken ? new Response(null, { status: 500 }) : Response.json({ total: 1, people: [person("Ola")] }),
+  );
   render(<PersonSearch label="Search" onSelect={() => {}} />);
   type("ola");
 

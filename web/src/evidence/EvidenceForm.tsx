@@ -2,8 +2,7 @@ import { useState } from "react";
 import { getArticlePreview, type EvidenceFacts, type EvidenceItem, type EvidenceType } from "../api/client";
 import { useSaving } from "../people/useSaving";
 import { fromBase64, PHOTO_SIDE, pictureUrl, PREVIEW_SIDE, shrink } from "../picture";
-
-export const TYPES: Record<EvidenceType, string> = { note: "Note", quote: "Quote", photo: "Photo", article: "Article" };
+import { TYPES } from "./types";
 
 const TEXT: Record<EvidenceType, string> = {
   note: "Note",
@@ -48,9 +47,13 @@ export function EvidenceForm({ item, onSave, onClose }: Props) {
   const set = (field: keyof EvidenceFacts) => (value: string) => setFacts((last) => ({ ...last, [field]: value }));
   const field = (name: keyof EvidenceFacts) => ({ value: facts[name] ?? "", onChange: set(name) });
   const showsPicture = type === "photo" || type === "article";
-  const picked = picture ? `data:image/jpeg;base64,${picture}` : keepPicture && item?.pictureId ? pictureUrl(item.pictureId) : undefined;
+  const picked = picture
+    ? `data:image/jpeg;base64,${picture}`
+    : keepPicture && item?.pictureId
+      ? pictureUrl(item.pictureId)
+      : undefined;
 
-  const usePicture = async (file: Blob, side: number) => {
+  const takePicture = async (file: Blob, side: number) => {
     setNote(undefined);
     setPicture(await shrink(file, side));
     setKeepPicture(false);
@@ -68,7 +71,7 @@ export function EvidenceForm({ item, onSave, onClose }: Props) {
       }));
       if (preview.picture) {
         try {
-          await usePicture(fromBase64(preview.picture), PREVIEW_SIDE);
+          await takePicture(fromBase64(preview.picture), PREVIEW_SIDE);
         } catch {
           setNote("The picture of this page could not be used.");
         }
@@ -107,7 +110,11 @@ export function EvidenceForm({ item, onSave, onClose }: Props) {
               setType(next);
               // It was made small for the other type.
               setPicture(null);
-              setNote(picture && (next === "photo" || next === "article") ? "Choose the picture again for this type." : undefined);
+              setNote(
+                picture && (next === "photo" || next === "article")
+                  ? "Choose the picture again for this type."
+                  : undefined,
+              );
             }}
           >
             {Object.entries(TYPES).map(([value, name]) => (
@@ -141,7 +148,7 @@ export function EvidenceForm({ item, onSave, onClose }: Props) {
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
-                if (file) void save(() => usePicture(file, type === "photo" ? PHOTO_SIDE : PREVIEW_SIDE));
+                if (file) void save(() => takePicture(file, type === "photo" ? PHOTO_SIDE : PREVIEW_SIDE));
               }}
             />
           </label>
@@ -160,13 +167,27 @@ export function EvidenceForm({ item, onSave, onClose }: Props) {
       )}
       <label>
         {TEXT[type]}
-        <textarea rows={4} maxLength={4000} value={facts.text ?? ""} onChange={(event) => set("text")(event.target.value)} />
+        <textarea
+          rows={4}
+          maxLength={4000}
+          value={facts.text ?? ""}
+          onChange={(event) => set("text")(event.target.value)}
+        />
       </label>
       {type === "quote" && <Line label="Who said it (optional)" maxLength={200} {...field("quotedPerson")} />}
-      {(type === "quote" || type === "photo") && <Line label="Web address (optional)" type="url" maxLength={2000} {...field("url")} />}
-      <Line label="Date of the event (optional)" maxLength={10} placeholder="2015, 2015-06 or 2015-06-14" {...field("eventDate")} />
+      {(type === "quote" || type === "photo") && (
+        <Line label="Web address (optional)" type="url" maxLength={2000} {...field("url")} />
+      )}
+      <Line
+        label="Date of the event (optional)"
+        maxLength={10}
+        placeholder="2015, 2015-06 or 2015-06-14"
+        {...field("eventDate")}
+      />
       {type === "photo" && (
-        <p className="quiet">The app keeps a smaller copy, without the place and camera data in the file. Keep your original.</p>
+        <p className="quiet">
+          The app keeps a smaller copy, without the place and camera data in the file. Keep your original.
+        </p>
       )}
       {busy && <p role="status">Working…</p>}
       {note && <p role="status">{note}</p>}

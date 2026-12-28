@@ -5,7 +5,10 @@
   --text: #e7ecf6;
   --quiet: #9fadc6;
   --accent: #ffd166;
-  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  font:
+    16px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
   background: var(--background);
   color: var(--text);
 }

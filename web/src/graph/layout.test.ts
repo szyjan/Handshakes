@@ -45,5 +45,7 @@ test.each([0.2, 0.4, 0.55, 1])("keeps dots apart when every orbit is full, at %s
 });
 
 test("draws nothing when there is nobody", () => {
-  expect(placePeople({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] }, path: null }, 1)).toEqual([]);
+  expect(
+    placePeople({ main: null, orbits: [], links: [], uncharted: { total: 0, people: [] }, path: null }, 1),
+  ).toEqual([]);
 });

@@ -31,7 +31,12 @@ public static class TestEvidence
         var link = await db.Links.OrderBy(l => l.Id).FirstAsync();
         Evidence Item(EvidenceType type) => new()
         {
-            LinkId = link.Id, Type = type, SourceId = link.SourceId, AddedById = link.AddedById, CreatedAt = TestApp.Now, UpdatedAt = TestApp.Now,
+            LinkId = link.Id,
+            Type = type,
+            SourceId = link.SourceId,
+            AddedById = link.AddedById,
+            CreatedAt = TestApp.Now,
+            UpdatedAt = TestApp.Now,
         };
         var note = Item(EvidenceType.Note);
         (note.Text, note.EventDate) = ("Two lines\nof Łódź", "2015");

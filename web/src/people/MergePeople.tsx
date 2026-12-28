@@ -104,11 +104,17 @@ function Preview({ kept, removed, onSwap, onOther, onMerged, onClose }: PreviewP
           </button>
 
           <h2>After merging</h2>
-          <PersonFields name={name} description={description} onName={setName} onDescription={setDescription} autoFocus={false} />
+          <PersonFields
+            name={name}
+            description={description}
+            onName={setName}
+            onDescription={setDescription}
+            autoFocus={false}
+          />
           <Changes preview={preview} />
           <p className="quiet">
-            The app makes a backup first. Restoring it undoes the merge, but also everything you change after it. Every backup
-            holds all photos, so delete the ones you no longer need under Backups.
+            The app makes a backup first. Restoring it undoes the merge, but also everything you change after it. Every
+            backup holds all photos, so delete the ones you no longer need under Backups.
           </p>
           <div className="buttons">
             <button className="danger" disabled={busy || name.trim() === ""}>
@@ -155,8 +161,10 @@ function Changes({ preview: { kept, removed, movedLinks, shared, between } }: { 
     <>
       <ul className="changes">
         <li>
-          {movedLinks === 0 ? "No links move" : `${amountOf(movedLinks, "link")} of the other entry ${movedLinks === 1 ? "moves" : "move"}`} to
-          the one that stays.
+          {movedLinks === 0
+            ? "No links move"
+            : `${amountOf(movedLinks, "link")} of the other entry ${movedLinks === 1 ? "moves" : "move"}`}{" "}
+          to the one that stays.
         </li>
         {removed.photoId && (
           <li>
@@ -167,14 +175,16 @@ function Changes({ preview: { kept, removed, movedLinks, shared, between } }: { 
         )}
         {shared.length > 0 && (
           <li>
-            {shared.length === 1 ? "1 person is" : `${number(shared.length)} people are`} linked to both. One link to each stays, with
-            the evidence of both.
+            {shared.length === 1 ? "1 person is" : `${number(shared.length)} people are`} linked to both. One link to
+            each stays, with the evidence of both.
           </li>
         )}
         {between && (
           <li>
             The two are linked to each other. That link is deleted
-            {between.evidence.length > 0 && `, with ${amountOf(between.evidence.length, "piece", "pieces")} of evidence`}.
+            {between.evidence.length > 0 &&
+              `, with ${amountOf(between.evidence.length, "piece", "pieces")} of evidence`}
+            .
           </li>
         )}
       </ul>

@@ -11,7 +11,8 @@ import {
 } from "../api/client";
 import { useSaving } from "../people/useSaving";
 import { pictureUrl } from "../picture";
-import { EvidenceForm, TYPES } from "./EvidenceForm";
+import { EvidenceForm } from "./EvidenceForm";
+import { TYPES } from "./types";
 
 interface Props {
   one: Named;
@@ -104,10 +105,16 @@ export function LinkEvidence({ one, other, onClose }: Props) {
                 </div>
               ) : (
                 <div className="buttons">
-                  <button aria-label={`Change this ${TYPES[item.type].toLowerCase()}`} onClick={() => setEditing(item.id)}>
+                  <button
+                    aria-label={`Change this ${TYPES[item.type].toLowerCase()}`}
+                    onClick={() => setEditing(item.id)}
+                  >
                     Change
                   </button>
-                  <button aria-label={`Remove this ${TYPES[item.type].toLowerCase()}`} onClick={() => setRemoving(item.id)}>
+                  <button
+                    aria-label={`Remove this ${TYPES[item.type].toLowerCase()}`}
+                    onClick={() => setRemoving(item.id)}
+                  >
                     Remove
                   </button>
                 </div>
@@ -133,9 +140,21 @@ export function Item({ item: { type, facts, pictureId } }: { item: EvidenceItem 
           {facts.siteName && <small>{facts.siteName}</small>}
         </p>
       )}
-      {pictureId && <img className="photo" loading="lazy" src={pictureUrl(pictureId)} alt={facts.text ?? facts.title ?? "Evidence"} />}
+      {pictureId && (
+        <img
+          className="photo"
+          loading="lazy"
+          src={pictureUrl(pictureId)}
+          alt={facts.text ?? facts.title ?? "Evidence"}
+        />
+      )}
       {facts.summary && <p>{facts.summary}</p>}
-      {facts.text && (type === "quote" || type === "article" ? <blockquote>{facts.text}</blockquote> : <p className="text">{facts.text}</p>)}
+      {facts.text &&
+        (type === "quote" || type === "article" ? (
+          <blockquote>{facts.text}</blockquote>
+        ) : (
+          <p className="text">{facts.text}</p>
+        ))}
       {facts.quotedPerson && <p className="quiet">{facts.quotedPerson}</p>}
       {type !== "article" && facts.url && (
         <p>

@@ -240,7 +240,9 @@ test("says that a change is saved when only loading it again fails", async () =>
   render(<App />);
   await edit("Ada");
   vi.stubGlobal("fetch", async (request: Request) =>
-    request.method === "GET" && request.url.endsWith("/api/people/ada") ? new Response(null, { status: 500 }) : answer(request),
+    request.method === "GET" && request.url.endsWith("/api/people/ada")
+      ? new Response(null, { status: 500 })
+      : answer(request),
   );
   type("Name", "Ada Falk");
   press("Save");
@@ -266,7 +268,9 @@ test("does not call text saved that was typed later, and says when someone is al
 test("adds, shows and removes a photo", async () => {
   render(<App />);
   await edit("Ada");
-  fireEvent.change(screen.getByLabelText("Choose a photo (optional)"), { target: { files: [new File(["x"], "ada.png")] } });
+  fireEvent.change(screen.getByLabelText("Choose a photo (optional)"), {
+    target: { files: [new File(["x"], "ada.png")] },
+  });
   const photo = await screen.findByAltText("Photo of Ada");
   expect(photo.getAttribute("src")).toBe("/api/pictures/small");
   press("Close");
@@ -310,7 +314,7 @@ test("says that a photo is deleted too", async () => {
 test("opens the evidence of a link and comes back, but not before the name is saved", async () => {
   render(<App />);
   await edit("Ada");
-  const open = () => screen.getByRole("button", { name: "Evidence for the link with Ben" }) as HTMLButtonElement;
+  const open = () => screen.getByRole<HTMLButtonElement>("button", { name: "Evidence for the link with Ben" });
   type("Name", "Ada L");
   expect(open().disabled).toBe(true);
   type("Name", "Ada");

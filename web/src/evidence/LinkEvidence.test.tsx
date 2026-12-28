@@ -50,10 +50,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = () => render(<LinkEvidence one={{ id: "ada", name: "Ada" }} other={{ id: "ben", name: "Ben" }} onClose={() => {}} />);
+const show = () =>
+  render(<LinkEvidence one={{ id: "ada", name: "Ada" }} other={{ id: "ben", name: "Ben" }} onClose={() => {}} />);
 const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const pick = (label: string) => fireEvent.change(screen.getByLabelText(label), { target: { files: [new File(["x"], "x.png")] } });
+const pick = (label: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { files: [new File(["x"], "x.png")] } });
 
 test("shows every type of evidence", async () => {
   evidence = [
@@ -83,7 +85,11 @@ test("adds a quote with only what belongs to a quote", async () => {
   await press("Add");
   await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
   expect(sent).toEqual([
-    { method: "POST", path: "/api/people/ada/links/ben/evidence", body: { type: "quote", facts: all({ text: "We met.", eventDate: "2015" }), picture: null } },
+    {
+      method: "POST",
+      path: "/api/people/ada/links/ben/evidence",
+      body: { type: "quote", facts: all({ text: "We met.", eventDate: "2015" }), picture: null },
+    },
   ]);
 });
 
@@ -91,7 +97,7 @@ test("needs a picture for a photo, and keeps what was typed after a refusal", as
   show();
   await press("Add evidence");
   type("Type", "photo");
-  const add = () => screen.getByRole("button", { name: "Add" }) as HTMLButtonElement;
+  const add = () => screen.getByRole<HTMLButtonElement>("button", { name: "Add" });
   expect(add().disabled).toBe(true);
   type("Caption (optional)", "At a party");
   pick("Photo");
@@ -100,7 +106,7 @@ test("needs a picture for a photo, and keeps what was typed after a refusal", as
   await waitFor(() => expect(add().disabled).toBe(false));
   await press("Add");
   await screen.findByText("Not a date.");
-  expect((screen.getByLabelText("Caption (optional)") as HTMLTextAreaElement).value).toBe("At a party");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Caption (optional)").value).toBe("At a party");
   expect(sent[0]!.body).toMatchObject({ type: "photo", picture: "c21hbGw=" });
 });
 
@@ -108,10 +114,10 @@ test("makes a picture small for the type it is saved with", async () => {
   show();
   await press("Add evidence");
   type("Type", "article");
-  let finish = (_: string) => {};
+  let finish: (small: string) => void = () => {};
   shrink.mockReturnValueOnce(new Promise<string>((resolve) => (finish = resolve)));
   pick("Picture (optional)");
-  const locked = () => (screen.getByLabelText("Type") as HTMLSelectElement).disabled;
+  const locked = () => screen.getByLabelText<HTMLSelectElement>("Type").disabled;
   await waitFor(() => expect(shrink).toHaveBeenLastCalledWith(expect.anything(), 800));
   expect(locked()).toBe(true);
   finish("c21hbGw=");
@@ -136,7 +142,7 @@ test("fills in a preview, which can be changed before saving", async () => {
   await screen.findByDisplayValue("Found");
   await screen.findByAltText("Chosen picture");
   type("Title (optional)", "Better");
-  await waitFor(() => expect((screen.getByRole("button", { name: "Add" }) as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add" }).disabled).toBe(false));
   await press("Add");
   await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[1]!.body).toEqual({

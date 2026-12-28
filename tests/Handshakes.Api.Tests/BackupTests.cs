@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
@@ -181,7 +182,7 @@ public sealed class BackupTests : IAsyncLifetime
     [InlineData(" {0}")]
     public async Task Only_files_from_the_list_can_be_downloaded_or_restored(string name)
     {
-        name = string.Format(name, (await CreateAsync()).FileName);
+        name = string.Format(CultureInfo.InvariantCulture, name, (await CreateAsync()).FileName);
         Assert.Equal(HttpStatusCode.NotFound, (await RestoreAsync(name)).StatusCode);
         var answer = await _client.GetAsync($"/api/backups/{Uri.EscapeDataString(name)}", Cancel);
         Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
@@ -312,7 +313,11 @@ public sealed class BackupTests : IAsyncLifetime
             var one = await db.People.AsNoTracking().FirstAsync(Cancel);
             db.People.AddRange(Enumerable.Range(0, 1001).Select(i => new Person
             {
-                Name = $"Żaneta {i}", SourceId = one.SourceId, AddedById = one.AddedById, CreatedAt = one.CreatedAt, UpdatedAt = one.UpdatedAt,
+                Name = $"Żaneta {i}",
+                SourceId = one.SourceId,
+                AddedById = one.AddedById,
+                CreatedAt = one.CreatedAt,
+                UpdatedAt = one.UpdatedAt,
             }));
             await db.SaveChangesAsync(Cancel);
         });

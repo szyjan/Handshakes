@@ -24,7 +24,8 @@ export function PathDetails({ main, path, onOpenLink }: Props) {
           const link = path.links[i - 1];
           return (
             <li key={person.id}>
-              {person.name} {link && (
+              {person.name}{" "}
+              {link && (
                 <button
                   className={`small ${link.kind}`}
                   aria-label={`Evidence for the link between ${path.people[i - 1]!.name} and ${person.name}`}

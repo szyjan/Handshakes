@@ -14,37 +14,37 @@ public class HandshakesDb(DbContextOptions<HandshakesDb> options) : DbContext(op
     public DbSet<Source> Sources => Set<Source>();
     public DbSet<Contributor> Contributors => Set<Contributor>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        configuration.Properties<DateTime>().HaveConversion<UtcConverter>();
-        configuration.Properties<LinkKind>().HaveConversion<LowerCaseConverter<LinkKind>>();
-        configuration.Properties<EvidenceType>().HaveConversion<LowerCaseConverter<EvidenceType>>();
-        configuration.Properties<SourceKind>().HaveConversion<LowerCaseConverter<SourceKind>>();
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcConverter>();
+        configurationBuilder.Properties<LinkKind>().HaveConversion<LowerCaseConverter<LinkKind>>();
+        configurationBuilder.Properties<EvidenceType>().HaveConversion<LowerCaseConverter<EvidenceType>>();
+        configurationBuilder.Properties<SourceKind>().HaveConversion<LowerCaseConverter<SourceKind>>();
     }
 
-    protected override void OnModelCreating(ModelBuilder model)
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        model.Entity<Source>(source =>
+        modelBuilder.Entity<Source>(source =>
         {
             source.ToTable(t => t.HasCheckConstraint("CK_Sources_Kind", "Kind IN ('manual', 'sample', 'import')"));
             source.Property(s => s.Name).UseCollation("NOCASE");
             source.HasIndex(s => s.Name).IsUnique();
         });
 
-        model.Entity<Contributor>(contributor =>
+        modelBuilder.Entity<Contributor>(contributor =>
         {
             contributor.HasOne<Person>().WithOne().HasForeignKey<Contributor>(c => c.PersonId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        model.Entity<Person>(person =>
+        modelBuilder.Entity<Person>(person =>
         {
             person.ToTable(t => t.HasCheckConstraint("CK_People_Name", "trim(Name) <> ''"));
             person.HasOne<Source>().WithMany().HasForeignKey(p => p.SourceId).OnDelete(DeleteBehavior.Restrict);
             person.HasOne<Contributor>().WithMany().HasForeignKey(p => p.AddedById).OnDelete(DeleteBehavior.Restrict);
         });
 
-        model.Entity<Link>(link =>
+        modelBuilder.Entity<Link>(link =>
         {
             link.ToTable(t =>
             {
@@ -58,7 +58,7 @@ public class HandshakesDb(DbContextOptions<HandshakesDb> options) : DbContext(op
             link.HasOne<Contributor>().WithMany().HasForeignKey(l => l.AddedById).OnDelete(DeleteBehavior.Restrict);
         });
 
-        model.Entity<Evidence>(evidence =>
+        modelBuilder.Entity<Evidence>(evidence =>
         {
             evidence.ToTable("Evidence", t =>
             {
@@ -85,7 +85,7 @@ public class HandshakesDb(DbContextOptions<HandshakesDb> options) : DbContext(op
             evidence.HasOne<Contributor>().WithMany().HasForeignKey(e => e.AddedById).OnDelete(DeleteBehavior.Restrict);
         });
 
-        model.Entity<Picture>(picture =>
+        modelBuilder.Entity<Picture>(picture =>
         {
             picture.ToTable(t => t.HasCheckConstraint("CK_Pictures_Owner", "(PersonId IS NULL) <> (EvidenceId IS NULL)"));
             picture.HasOne<Person>().WithOne().HasForeignKey<Picture>(p => p.PersonId).OnDelete(DeleteBehavior.Cascade);
@@ -94,11 +94,11 @@ public class HandshakesDb(DbContextOptions<HandshakesDb> options) : DbContext(op
     }
 
     /// <summary>SQLite does not remember that a date is UTC, so it is marked again when it is read.</summary>
-    private class UtcConverter() : ValueConverter<DateTime, DateTime>(
+    private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(
         value => value.ToUniversalTime(),
         value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
-    private class LowerCaseConverter<T>() : ValueConverter<T, string>(
+    private sealed class LowerCaseConverter<T>() : ValueConverter<T, string>(
         value => value.ToString().ToLowerInvariant(),
         value => Enum.Parse<T>(value, true)) where T : struct, Enum;
 }

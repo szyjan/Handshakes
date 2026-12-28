@@ -79,7 +79,9 @@ public static class EvidenceEndpoints
                 await replaced.ExecuteDeleteAsync(cancel);
                 db.Pictures.Add(new Picture
                 {
-                    PersonId = personId, Content = body.Picture, CreatedAt = time.GetUtcNow().UtcDateTime,
+                    PersonId = personId,
+                    Content = body.Picture,
+                    CreatedAt = time.GetUtcNow().UtcDateTime,
                 });
                 return TypedResults.NoContent();
             },
@@ -185,7 +187,12 @@ public static class EvidenceEndpoints
                 var (source, owner) = await EditEndpoints.TypedInByOwnerAsync(db, cancel);
                 var item = new Evidence
                 {
-                    LinkId = link.Id, Type = body.Type, SourceId = source, AddedById = owner, CreatedAt = now, UpdatedAt = now,
+                    LinkId = link.Id,
+                    Type = body.Type,
+                    SourceId = source,
+                    AddedById = owner,
+                    CreatedAt = now,
+                    UpdatedAt = now,
                 };
                 Set(item, facts);
                 if (body.Picture is not null)
@@ -250,7 +257,9 @@ public static class EvidenceEndpoints
                     {
                         db.Pictures.Add(new Picture
                         {
-                            EvidenceId = itemId, Content = body.Picture, CreatedAt = time.GetUtcNow().UtcDateTime,
+                            EvidenceId = itemId,
+                            Content = body.Picture,
+                            CreatedAt = time.GetUtcNow().UtcDateTime,
                         });
                     }
                 }
