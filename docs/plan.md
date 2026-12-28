@@ -87,6 +87,7 @@ Every step ends with something the owner can try. A step is finished when its ch
 ### 11. Final check
 
 - Go through "Done when" in the overview together, on the owner's PC.
+- **Result:** every item worked on the owner's PC, in the app and in the container, with 10,000 made-up people. The small things found on the way are fixed. The owner accepted the first version on 2026-12-28.
 
 ## Data
 

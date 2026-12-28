@@ -20,6 +20,7 @@ Where the project stands right now.
 - Adding people quickly, one after another, see [plan.md](plan.md#before-step-9-adding-people-quickly)
 - Step 10: the app in a container, in Rancher Desktop, with a check on GitHub
 - Design documents with five views of the app, see [design](design/README.md)
+- Step 11: the final check. **The first version is finished**, accepted by the owner on 2026-12-28
 
 ## In progress
 
@@ -27,10 +28,13 @@ Nothing.
 
 ## Next
 
-1. Step 11 of the plan: the final check
+Not decided. The choices are:
 
-Step 9, importing files, is postponed (D14).
+- one of the [ideas for later](overview.md#ideas-for-later), such as importing files, which was step 9 (D14)
+- putting the app online, which needs a login first, see the [security view](design/security.md#before-the-app-goes-online-or-gets-a-second-user)
+- version two: famous people from public sources (D3)
 
 ## Open questions
 
 - Which public sources should version two use?
+- The container has not been tried from a second device yet. It should not be able to connect
