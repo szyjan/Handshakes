@@ -156,6 +156,7 @@ public static class EvidenceEndpoints
         NewEvidence body,
         GraphStore store,
         PictureLimit limit,
+        ContentLimit content,
         TimeProvider time,
         CancellationToken cancel)
     {
@@ -181,6 +182,13 @@ public static class EvidenceEndpoints
                 if (await EditEndpoints.FindLinkAsync(db, one, other, cancel) is not { } link)
                 {
                     return TypedResults.NotFound();
+                }
+
+                var adding = ContentBudget.BytesOf(
+                    facts.Text, facts.QuotedPerson, facts.Url, facts.Title, facts.SiteName, facts.Summary);
+                if (!await ContentBudget.FitsAsync(db, adding, content, cancel))
+                {
+                    return EditEndpoints.ContentFull("text");
                 }
 
                 var now = time.GetUtcNow().UtcDateTime;
@@ -213,7 +221,7 @@ public static class EvidenceEndpoints
 
     /// <summary>Changes everything but the type.</summary>
     private static async Task<Results<NoContent, NotFound, ValidationProblem>> ChangeAsync(
-        string id, EvidenceChange body, GraphStore store, PictureLimit limit, TimeProvider time, CancellationToken cancel)
+        string id, EvidenceChange body, GraphStore store, PictureLimit limit, ContentLimit content, TimeProvider time, CancellationToken cancel)
     {
         if (!PersonId.TryRead(id, out var itemId))
         {
@@ -237,6 +245,14 @@ public static class EvidenceEndpoints
                 if (problems.Count > 0)
                 {
                     return TypedResults.ValidationProblem(problems);
+                }
+
+                var old = FactsOf(item);
+                var growth = ContentBudget.BytesOf(facts.Text, facts.QuotedPerson, facts.Url, facts.Title, facts.SiteName, facts.Summary)
+                    - ContentBudget.BytesOf(old.Text, old.QuotedPerson, old.Url, old.Title, old.SiteName, old.Summary);
+                if (!await ContentBudget.FitsAsync(db, growth, content, cancel))
+                {
+                    return EditEndpoints.ContentFull("text");
                 }
 
                 if (!body.KeepPicture)

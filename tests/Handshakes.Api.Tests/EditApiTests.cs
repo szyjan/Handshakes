@@ -6,8 +6,11 @@ using System.Text.Json.Serialization;
 using Handshakes.Api.Data;
 using Handshakes.Api.Features;
 using Handshakes.Api.Graph;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Handshakes.Api.Tests;
 
@@ -277,5 +280,62 @@ public sealed class EditApiTests : IAsyncDisposable
     {
         var answer = await _client.GetAsync(address, Cancel);
         Assert.Contains("frame-ancestors 'none'", Assert.Single(answer.Headers.GetValues("Content-Security-Policy")));
+    }
+
+    // Finding B of the first attacker review: a name must not hide invisible or direction-forcing characters.
+    [Theory]
+    [InlineData("Viktor \u200fKowalsky")] // right-to-left mark, reverses the text after it
+    [InlineData("Jan\u200bKowal")] // zero-width space
+    [InlineData("name\u00adwith\u00adsoft\u00adhyphens")] // soft hyphens, invisible
+    [InlineData("\u3164")] // Hangul filler: counts as a letter but renders blank
+    public async Task A_name_with_invisible_or_directional_characters_is_refused(string name)
+    {
+        var answer = await _client.PostAsJsonAsync("/api/people", new NewPerson(name, null), Json, Cancel);
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+        await _app.WithDbAsync(async db => Assert.False(await db.People.AnyAsync(Cancel)));
+    }
+
+    private async Task<long> ContentBytesAsync()
+    {
+        long bytes = 0;
+        await _app.WithDbAsync(async db => bytes = await ContentBudget.CurrentBytesAsync(db, Cancel));
+        return bytes;
+    }
+
+    private WebApplicationFactory<Program> WithBudget(long bytes) => _app.WithWebHostBuilder(b => b.ConfigureTestServices(
+        s => s.Replace(ServiceDescriptor.Singleton(new ContentLimit(bytes)))));
+
+    // Finding A: a write cannot grow the database past what a backup can hold, so backups, merges and restores keep
+    // working. The budget is the whole file minus pictures, so even many tiny rows are caught, not just large text.
+    [Fact]
+    public async Task A_person_is_refused_when_it_would_push_the_database_over_the_budget()
+    {
+        var baseline = await ContentBytesAsync();
+
+        await using var tight = WithBudget(baseline);
+        var refused = await tight.CreateClient().PostAsJsonAsync("/api/people", new NewPerson("Ada", null), Json, Cancel);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        await _app.WithDbAsync(async db => Assert.False(await db.People.AnyAsync(Cancel)));
+
+        await using var roomy = WithBudget(baseline + 1_000_000);
+        var ok = await roomy.CreateClient().PostAsJsonAsync("/api/people", new NewPerson("Ada", null), Json, Cancel);
+        Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+    }
+
+    // Finding A, change path: a growing edit is refused once full, but a shrinking edit is always allowed, so the owner
+    // can still edit and delete to recover.
+    [Fact]
+    public async Task Growing_a_person_over_the_budget_is_refused_but_shrinking_is_allowed()
+    {
+        var ada = await AddAsync(new string('a', 100));
+        await using var tight = WithBudget(await ContentBytesAsync());
+        var client = tight.CreateClient();
+
+        var grow = await client.PutAsJsonAsync(
+            $"/api/people/{ada}", new PersonChange(new string('a', 200), new string('b', 300)), Json, Cancel);
+        Assert.Equal(HttpStatusCode.BadRequest, grow.StatusCode);
+
+        var shrink = await client.PutAsJsonAsync($"/api/people/{ada}", new PersonChange("a", null), Json, Cancel);
+        Assert.Equal(HttpStatusCode.OK, shrink.StatusCode);
     }
 }

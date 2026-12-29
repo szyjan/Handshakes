@@ -22,6 +22,7 @@ builder.Services.AddHandshakesDb();
 builder.Services.AddSingleton<GraphStore>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddSingleton(new EvidenceEndpoints.PictureLimit());
+builder.Services.AddSingleton(new ContentLimit());
 builder.Services.AddSingleton<PublicWeb>();
 builder.Services.AddSingleton<ArticlePreviews>();
 builder.Services.AddValidation();

@@ -311,4 +311,44 @@ public sealed class EvidenceApiTests : IAsyncLifetime
         var request = new HttpRequestMessage(new HttpMethod(method), url) { Headers = { { "Sec-Fetch-Site", "cross-site" } } };
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(request, Cancel)).StatusCode);
     }
+
+    // Finding A of the first attacker review: evidence text cannot grow past what a backup can hold.
+    [Fact]
+    public async Task Evidence_is_refused_once_the_text_budget_is_reached()
+    {
+        await using var app = _app.WithWebHostBuilder(b => b.ConfigureTestServices(
+            s => s.Replace(ServiceDescriptor.Singleton(new ContentLimit(200)))));
+        _client = app.CreateClient();
+
+        var answer = await AddAsync(EvidenceType.Note, Facts(text: new string('x', 300)));
+        await AssertRefusedAsync("text", answer);
+        Assert.Empty(await EvidenceAsync());
+    }
+
+    // Finding B: evidence text must not hide invisible characters, the same check that guards names.
+    [Fact]
+    public async Task Evidence_text_with_invisible_characters_is_refused()
+    {
+        await AssertRefusedAsync("text", await AddAsync(EvidenceType.Note, Facts(text: "We\u200bmet")));
+        Assert.Empty(await EvidenceAsync());
+    }
+
+    // Finding A, change path: growing an item over the budget is refused, shrinking it is always allowed.
+    [Fact]
+    public async Task Growing_evidence_over_the_budget_is_refused_but_shrinking_is_allowed()
+    {
+        Assert.Equal(HttpStatusCode.NoContent, (await AddAsync(EvidenceType.Note, Facts(text: new string('x', 500)))).StatusCode);
+        var item = (await EvidenceAsync()).Single();
+        long baseline = 0;
+        await _app.WithDbAsync(async db => baseline = await ContentBudget.CurrentBytesAsync(db, Cancel));
+
+        await using var tight = _app.WithWebHostBuilder(b => b.ConfigureTestServices(
+            s => s.Replace(ServiceDescriptor.Singleton(new ContentLimit(baseline)))));
+        _client = tight.CreateClient();
+
+        var grow = await ChangeAsync(item.Id, new EvidenceChange(Facts(text: new string('x', 3000)), KeepPicture: true, null));
+        Assert.Equal(HttpStatusCode.BadRequest, grow.StatusCode);
+        var shrink = await ChangeAsync(item.Id, new EvidenceChange(Facts(text: "x"), KeepPicture: true, null));
+        Assert.Equal(HttpStatusCode.NoContent, shrink.StatusCode);
+    }
 }
