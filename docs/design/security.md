@@ -57,6 +57,8 @@ A dotted line is something that is refused. Another website can still ask the ap
 | Text that is really a database command | Values are always parameters | EF Core, "Checking input safely" |
 | An article address that leads into the home network | Only public addresses, checked at the moment of connecting and after every redirect | `PublicWeb` |
 | A huge or endless page, picture, request or backup | Each request, picture, page and backup has a largest size, and a preview also has a time limit | `ArticlePreviews`, `PublicWeb`, `Features`, `BackupFile` |
+| So much data that the app can no longer back up, merge or restore | New or larger text is refused once the database, apart from pictures, would grow past what a backup holds. Shrinking and deleting stay allowed | `ContentBudget` |
+| A name made invisible, or made to look like another by hiding characters in it | Invisible formatting characters are refused in names and text, including every direction-forcing mark and "letters" that render as nothing | `PersonText` |
 | A backup made to do harm | Tables must be exactly the app's own, and every row is checked. Only rows are copied | `BackupDatabase` |
 | A picture that hides other data, such as a place | The page makes it again, and the backend accepts only a plain JPEG | `picture.ts`, `PlainJpeg` |
 | A mistake by the owner | Backups before every restore, merge and upgrade. Other edits and deletions cannot be undone, except from an earlier backup | `BackupStore` |
@@ -78,6 +80,7 @@ The details of the checks are under [Checking input safely](../data-model-physic
 | In the container, article previews do not recognise the computer itself, or devices beside it, if they have public addresses | The container only sees its own networks. Private addresses are always refused, see D15 | Going online |
 | Traffic is plain HTTP | It never leaves the computer | Going online |
 | Some routers answer from inside the home on their public address, which the app does not know | Small, and noted in the physical data model | Going online |
+| Two names can still be made to look the same by hiding a zero-width joiner or non-joiner between letters | Those two characters are kept because emoji sequences and scripts such as Persian need them. People are identified by ID, not by name | A second user, where look-alike names could mislead. Then reconsider allowing them |
 | No record of who changed what | There is one user | A second user |
 | A package from npm or NuGet that somebody has tampered with runs with the owner's rights | Every app that uses packages has this risk. We keep them few | Never fully closed |
 | Known faults in packages are only noticed when packages are installed. NuGet then stops the build, npm only prints a message | Nothing checks on a schedule | Going online |

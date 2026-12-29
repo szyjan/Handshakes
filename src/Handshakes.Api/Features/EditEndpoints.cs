@@ -60,7 +60,7 @@ public static class EditEndpoints
     }
 
     private static async Task<Results<Created<GraphPerson>, ValidationProblem>> AddAsync(
-        NewPerson body, GraphStore store, TimeProvider time, CancellationToken cancel)
+        NewPerson body, GraphStore store, ContentLimit content, TimeProvider time, CancellationToken cancel)
     {
         var text = PersonText.Read(body.Name, body.Description);
         if (text.Problems.Count > 0)
@@ -77,6 +77,12 @@ public static class EditEndpoints
                     {
                         ["firstLink.personId"] = ["The person to link to is not in the graph any more."],
                     });
+                }
+
+                var adding = ContentBudget.BytesOf(text.Name, text.Description, SearchName.From(text.Name));
+                if (!await ContentBudget.FitsAsync(db, adding, content, cancel))
+                {
+                    return ContentFull();
                 }
 
                 var now = time.GetUtcNow().UtcDateTime;
@@ -102,7 +108,7 @@ public static class EditEndpoints
     }
 
     private static async Task<Results<Ok<GraphPerson>, NotFound, ValidationProblem>> ChangeAsync(
-        string id, PersonChange body, GraphStore store, TimeProvider time, CancellationToken cancel)
+        string id, PersonChange body, GraphStore store, ContentLimit content, TimeProvider time, CancellationToken cancel)
     {
         if (!PersonId.TryRead(id, out var personId))
         {
@@ -121,6 +127,13 @@ public static class EditEndpoints
                 if (await db.People.FindAsync([personId], cancel) is not { } person)
                 {
                     return TypedResults.NotFound();
+                }
+
+                var growth = ContentBudget.BytesOf(text.Name, text.Description, SearchName.From(text.Name))
+                    - ContentBudget.BytesOf(person.Name, person.Description, person.SearchName);
+                if (!await ContentBudget.FitsAsync(db, growth, content, cancel))
+                {
+                    return ContentFull();
                 }
 
                 person.Name = text.Name;
@@ -223,6 +236,12 @@ public static class EditEndpoints
             },
             cancel);
     }
+
+    /// <summary>The graph has as much text as a backup can hold. See ContentBudget (finding A, attacker review 1).</summary>
+    public static ValidationProblem ContentFull(string field = "name") => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+    {
+        [field] = ["The graph has reached the amount of text it can hold. Remove some people or evidence first, so that backups keep working."],
+    });
 
     private static Task<Guid?> PhotoOfAsync(HandshakesDb db, Guid personId, CancellationToken cancel) =>
         db.Pictures.Where(p => p.PersonId == personId).Select(p => (Guid?)p.Id).SingleOrDefaultAsync(cancel);
